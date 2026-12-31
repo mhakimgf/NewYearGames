@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { PlayerPublic } from '@sipaling/shared';
+import { playTap, triggerHaptic } from '@/lib/sfx';
 
 interface ParticipantGridProps {
   players: PlayerPublic[];
@@ -67,7 +68,11 @@ export function ParticipantGrid({
               key={player.id}
               type="button"
               disabled={isButtonDisabled}
-              onClick={() => onSelect(player)}
+              onClick={() => {
+                playTap();
+                triggerHaptic(12);
+                onSelect(player);
+              }}
               className={`pixel-btn relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center transition ${
                 isSelected
                   ? 'border-arcade-yellow bg-arcade-yellow/25 text-arcade-yellow shadow-neon-yellow'

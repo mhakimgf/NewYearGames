@@ -1,14 +1,17 @@
 import Link from 'next/link';
 import { Flame, Monitor, Play, Sparkles, Swords, Trophy, Users } from 'lucide-react';
+import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 
 export default function LandingPage() {
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-5xl flex-col items-center justify-center px-3 py-6 sm:px-4 sm:py-10">
-      <div className="pixel-card w-full rounded-3xl p-5 text-center sm:p-10">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-arcade-blue/50 bg-arcade-bg/90 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-arcade-blue sm:mb-4 sm:px-4 sm:py-1.5 sm:text-xs">
-          <Sparkles className="h-3.5 w-3.5 text-arcade-yellow" />
-          New Year Arcade 2027
-        </div>
+    <div className="relative min-h-[100dvh]">
+      <AmbientBackdrop theme="arcade" scanlines />
+      <main className="relative z-10 mx-auto flex min-h-[100dvh] max-w-5xl flex-col items-center justify-center px-3 py-6 sm:px-4 sm:py-10">
+        <div className="pixel-card animate-arcade-pop w-full rounded-3xl p-5 text-center sm:p-10">
+          <div className="animate-float mb-3 inline-flex items-center gap-2 rounded-full border border-arcade-blue/50 bg-arcade-bg/90 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-arcade-blue sm:mb-4 sm:px-4 sm:py-1.5 sm:text-xs">
+            <Sparkles className="h-3.5 w-3.5 text-arcade-yellow" />
+            New Year Arcade 2027
+          </div>
 
         <h1 className="font-arcade text-2xl leading-relaxed text-arcade-yellow drop-shadow-[0_4px_0_rgba(12,10,24,0.9)] sm:text-5xl">
           SI PALING ARCADE
@@ -38,7 +41,10 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-6 grid gap-3 text-left sm:mt-8 sm:grid-cols-2 sm:gap-4">
-          <div className="space-y-2.5 rounded-2xl border-2 border-arcade-yellow/40 bg-arcade-bg/85 p-4 sm:space-y-3 sm:p-5">
+          <div
+            className="animate-slide-up space-y-2.5 rounded-2xl border-2 border-arcade-yellow/40 bg-arcade-bg/85 p-4 sm:space-y-3 sm:p-5"
+            style={{ animationDelay: '60ms' }}
+          >
             <div className="flex items-center justify-between">
               <span className="font-arcade text-xs text-arcade-yellow sm:text-sm">1. SI PALING</span>
               <Trophy className="h-5 w-5 text-arcade-yellow" />
@@ -56,7 +62,10 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border-2 border-red-500/65 bg-gradient-to-b from-[#2A0B12] to-[#140509] shadow-danger-red">
+          <div
+            className="animate-slide-up relative overflow-hidden rounded-2xl border-2 border-red-500/65 bg-gradient-to-b from-[#2A0B12] to-[#140509] shadow-danger-red"
+            style={{ animationDelay: '140ms' }}
+          >
             <div className="danger-stripe h-1.5 w-full" />
             <div className="space-y-2.5 p-4 sm:space-y-3 sm:p-5">
               <div className="flex items-center justify-between">
@@ -93,5 +102,6 @@ export default function LandingPage() {
         </div>
       </div>
     </main>
+    </div>
   );
 }

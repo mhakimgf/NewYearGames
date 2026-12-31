@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -25,7 +25,19 @@ import {
 } from '@sipaling/shared';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { emitWithAck } from '@/lib/socket';
-import { playSuitDraw, playSuitWin, playVoteConfirm, playVotingClosed } from '@/lib/sfx';
+import {
+  playChallengeHorn,
+  playDangerAlarm,
+  playQuestionExposed,
+  playRoundStart,
+  playSecretKept,
+  playSecretSent,
+  playSuitDraw,
+  playSuitLock,
+  playTap,
+  playVoteConfirm,
+  triggerHaptic,
+} from '@/lib/sfx';
 
 interface AnjingPlayerViewProps {
   state: RoomStateDTO;
@@ -58,6 +70,9 @@ export function AnjingPlayerView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const lastTransitionRef = useRef<string>('');
+  const prevPendingCountRef = useRef<number>(0);
+
   const attemptKey = round ? `${round.id}_${round.suitAttempt}` : '';
   useEffect(() => {
     setLocalSuitChoice(null);
@@ -69,18 +84,44 @@ export function AnjingPlayerView({
     setSelectedTargetId(null);
     setPlayerSearch('');
     setError(null);
+    prevPendingCountRef.current = 0;
   }, [round?.id]);
 
   useEffect(() => {
     if (!round) return;
-    if (round.lastSuitOutcome === 'DRAW' && round.status === 'SUIT_DUEL') {
-      playSuitDraw();
-    } else if (round.status === 'ENDED_REVEALED') {
-      playSuitWin();
-    } else if (round.status === 'ENDED_SECRET') {
-      playVotingClosed();
+    const transitionKey = `${round.id}_${round.status}_${round.suitAttempt}_${round.lastSuitOutcome ?? ''}`;
+    if (lastTransitionRef.current !== transitionKey) {
+      lastTransitionRef.current = transitionKey;
+      if (round.status === 'WRITING_QUESTION') {
+        playRoundStart();
+      } else if (round.status === 'WAITING_ANSWER') {
+        playSecretSent();
+      } else if (round.status === 'CHALLENGE_OPEN') {
+        playDangerAlarm();
+        triggerHaptic([25, 25, 45]);
+      } else if (round.status === 'SUIT_DUEL') {
+        if (round.lastSuitOutcome === 'DRAW') {
+          playSuitDraw();
+          triggerHaptic([35, 30, 35]);
+        } else {
+          playChallengeHorn();
+          triggerHaptic(30);
+        }
+      } else if (round.status === 'ENDED_SECRET') {
+        playSecretKept();
+        triggerHaptic(30);
+      } else if (round.status === 'ENDED_REVEALED') {
+        playQuestionExposed();
+        triggerHaptic([50, 30, 90]);
+      }
     }
-  }, [round?.id, round?.status, round?.suitAttempt, round?.lastSuitOutcome]);
+
+    const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
+    if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
+      playChallengeHorn();
+    }
+    prevPendingCountRef.current = pendingCount;
+  }, [round]);
 
   const askCountMap = useMemo(
     () => new Map(anjing.askerStats.map((s) => [s.playerId, s.askCount])),
@@ -228,7 +269,11 @@ export function AnjingPlayerView({
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => setSelectedAnswererId(p.id)}
+                        onClick={() => {
+                          playTap();
+                          triggerHaptic(12);
+                          setSelectedAnswererId(p.id);
+                        }}
                         className={`pixel-btn relative flex min-h-[54px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center ${
                           selected
                             ? 'border-red-400 bg-red-600/35 text-white shadow-danger-red'
@@ -335,7 +380,11 @@ export function AnjingPlayerView({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setSelectedTargetId(p.id)}
+                      onClick={() => {
+                        playTap();
+                        triggerHaptic(12);
+                        setSelectedTargetId(p.id);
+                      }}
                       className={`pixel-btn relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center ${
                         selected
                           ? 'border-red-400 bg-red-600/35 text-white shadow-danger-red'
@@ -408,7 +457,7 @@ export function AnjingPlayerView({
               <div className="text-xs font-bold uppercase tracking-widest text-orange-300">
                 Jawaban {round.answererName} Adalah...
               </div>
-              <div className="animate-arcade-pop animate-danger-glow rounded-2xl border-2 border-red-500 bg-danger-bg px-3 py-4 font-arcade text-2xl text-red-400">
+              <div className="animate-arcade-pop animate-danger-glow animate-shake rounded-2xl border-2 border-red-500 bg-danger-bg px-3 py-4 font-arcade text-2xl text-red-400">
                 {round.answerTargetPlayerName}
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-full border border-red-500/35 bg-danger-bg px-3 py-1 text-xs text-red-200/85">
@@ -512,7 +561,7 @@ export function AnjingPlayerView({
             <div className="text-xs font-bold uppercase tracking-widest text-orange-300">
               Duel Suit Berbahaya (Percobaan #{round.suitAttempt})
             </div>
-            <div className="font-arcade text-sm text-red-400 sm:text-lg">
+            <div className="animate-heartbeat font-arcade text-sm text-red-400 sm:text-lg">
               {round.challengerName} VS {round.answererName}
             </div>
             <div className="text-sm text-red-100/80">
@@ -521,7 +570,7 @@ export function AnjingPlayerView({
             </div>
 
             {round.lastSuitOutcome === 'DRAW' && (
-              <div className="rounded-xl border border-orange-400/70 bg-orange-500/20 p-3 text-xs font-bold text-orange-200">
+              <div className="animate-shake rounded-xl border border-orange-400/70 bg-orange-500/20 p-3 text-xs font-bold text-orange-200">
                 SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Pilih ulang!
               </div>
             )}
@@ -549,7 +598,8 @@ export function AnjingPlayerView({
                         });
                         if (ok) {
                           setLocalSuitChoice(opt.value);
-                          playVoteConfirm();
+                          playSuitLock();
+                          triggerHaptic(25);
                         }
                       }}
                       className="pixel-btn flex min-h-[108px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-red-500/75 bg-danger-bg py-4 text-white shadow-danger-red hover:border-red-300 hover:bg-red-600"
@@ -599,7 +649,7 @@ export function AnjingPlayerView({
                   <div className="font-arcade text-base text-red-400 sm:text-lg">
                     TERBONGKAR! {round.challengerName?.toUpperCase()} MENANG!
                   </div>
-                  <div className="animate-danger-glow rounded-2xl border-2 border-red-500 bg-danger-bg p-4">
+                  <div className="animate-shake animate-danger-glow rounded-2xl border-2 border-red-500 bg-danger-bg p-4">
                     <div className="text-xs font-bold uppercase text-orange-300">
                       Pertanyaan Aslinya:
                     </div>

@@ -124,3 +124,175 @@ textarea {
 .animate-danger-glow {
   animation: dangerGlowPulse 1.6s ease-in-out infinite;
 }
+
+@keyframes slideUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes arcadeShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(0.6deg);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes arcadeHeartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.09);
+  }
+  60% {
+    transform: scale(0.98);
+  }
+}
+
+@keyframes arcadeFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes clashLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes clashRight {
+  0% {
+    opacity: 0;
+    transform: translateX(28px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes barGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sparkDrift {
+  0% {
+    opacity: 0;
+    transform: translateY(18vh) scale(0.7);
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18vh) scale(1.1);
+  }
+}
+
+@keyframes vignettePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.animate-slide-up {
+  animation: slideUpFade 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shake {
+  animation: arcadeShake 0.45s ease-in-out both;
+}
+
+.animate-heartbeat {
+  animation: arcadeHeartbeat 0.9s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: arcadeFloat 2.8s ease-in-out infinite;
+}
+
+.animate-clash-left {
+  animation: clashLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-clash-right {
+  animation: clashRight 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: barGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.arcade-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.55;
+}
+
+.danger-vignette-pulse {
+  box-shadow: inset 0 0 90px rgba(220, 38, 38, 0.55);
+  animation: vignettePulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-arcade-pop,
+  .animate-arcade-glow,
+  .animate-danger-glow,
+  .animate-slide-up,
+  .animate-shake,
+  .animate-heartbeat,
+  .animate-float,
+  .animate-clash-left,
+  .animate-clash-right,
+  .animate-bar-grow,
+  .danger-vignette-pulse {
+    animation: none !important;
+  }
+}

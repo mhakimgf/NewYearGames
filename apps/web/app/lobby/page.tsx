@@ -1,13 +1,15 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ChevronDown, ChevronUp, QrCode, Users } from 'lucide-react';
 import { SOCKET_EVENTS, type RoomStateDTO } from '@sipaling/shared';
+import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
+import { playJoinBlip } from '@/lib/sfx';
 import { getLastRoomCode, loadPlayerSession } from '@/lib/storage';
 
 function LobbyPageContent() {
@@ -20,6 +22,15 @@ function LobbyPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [myName, setMyName] = useState<string | null>(null);
   const [showMobileQr, setShowMobileQr] = useState(false);
+  const prevConnectedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!state) return;
+    if (prevConnectedRef.current !== null && state.connectedCount > prevConnectedRef.current) {
+      playJoinBlip();
+    }
+    prevConnectedRef.current = state.connectedCount;
+  }, [state]);
 
   useEffect(() => {
     if (!roomCode) {
@@ -87,8 +98,9 @@ function LobbyPageContent() {
   const isDanger = state?.gameType === 'GAME_ANJING';
 
   return (
-    <div className={isDanger ? 'danger-grid-bg min-h-[100dvh]' : 'min-h-[100dvh]'}>
-      <main className="mx-auto max-w-4xl px-3 py-4 sm:px-4 sm:py-8">
+    <div className={isDanger ? 'danger-grid-bg relative min-h-[100dvh]' : 'relative min-h-[100dvh]'}>
+      <AmbientBackdrop theme={isDanger ? 'danger' : 'arcade'} />
+      <main className="relative z-10 mx-auto max-w-4xl px-3 py-4 sm:px-4 sm:py-8">
       <div className="mb-3 flex items-center justify-between">
         <Link
           href="/join"

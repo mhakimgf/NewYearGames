@@ -1,10 +1,18 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AlertTriangle, Eye, Flame, Lock, Shield, Swords } from 'lucide-react';
 import type { AnjingStateDTO } from '@sipaling/shared';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
-import { playSuitDraw, playSuitWin, playVotingClosed } from '@/lib/sfx';
+import {
+  playChallengeHorn,
+  playDangerAlarm,
+  playQuestionExposed,
+  playRoundStart,
+  playSecretKept,
+  playSecretSent,
+  playSuitDraw,
+} from '@/lib/sfx';
 
 interface AnjingDisplayViewProps {
   anjing: AnjingStateDTO;
@@ -12,17 +20,39 @@ interface AnjingDisplayViewProps {
 
 export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
   const round = anjing.activeRound;
+  const lastTransitionRef = useRef<string>('');
+  const prevPendingCountRef = useRef<number>(0);
 
   useEffect(() => {
     if (!round) return;
-    if (round.lastSuitOutcome === 'DRAW' && round.status === 'SUIT_DUEL') {
-      playSuitDraw();
-    } else if (round.status === 'ENDED_REVEALED') {
-      playSuitWin();
-    } else if (round.status === 'ENDED_SECRET') {
-      playVotingClosed();
+    const key = `${round.id}_${round.status}_${round.suitAttempt}_${round.lastSuitOutcome ?? ''}`;
+    if (lastTransitionRef.current !== key) {
+      lastTransitionRef.current = key;
+      if (round.status === 'WRITING_QUESTION') {
+        playRoundStart();
+      } else if (round.status === 'WAITING_ANSWER') {
+        playSecretSent();
+      } else if (round.status === 'CHALLENGE_OPEN') {
+        playDangerAlarm();
+      } else if (round.status === 'SUIT_DUEL') {
+        if (round.lastSuitOutcome === 'DRAW') {
+          playSuitDraw();
+        } else {
+          playChallengeHorn();
+        }
+      } else if (round.status === 'ENDED_SECRET') {
+        playSecretKept();
+      } else if (round.status === 'ENDED_REVEALED') {
+        playQuestionExposed();
+      }
     }
-  }, [round?.id, round?.status, round?.suitAttempt, round?.lastSuitOutcome]);
+
+    const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
+    if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
+      playChallengeHorn();
+    }
+    prevPendingCountRef.current = pendingCount;
+  }, [round]);
 
   const leastAskers = anjing.askerStats.filter((s) =>
     anjing.leastAskerIds.includes(s.playerId)
@@ -96,7 +126,7 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                 <div className="text-lg font-bold uppercase tracking-widest text-orange-300">
                   {round.answererName} Menjawab...
                 </div>
-                <div className="animate-arcade-pop animate-danger-glow mx-auto max-w-2xl rounded-3xl border-2 border-red-500 bg-danger-bg p-6 font-arcade text-4xl text-red-400 sm:text-5xl">
+                <div className="animate-arcade-pop animate-danger-glow animate-shake mx-auto max-w-2xl rounded-3xl border-2 border-red-500 bg-danger-bg p-6 font-arcade text-4xl text-red-400 sm:text-5xl">
                   {round.answerTargetPlayerName}
                 </div>
 
@@ -138,14 +168,14 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                 </div>
 
                 {round.lastSuitOutcome === 'DRAW' && (
-                  <div className="mx-auto max-w-lg rounded-2xl border border-orange-400 bg-orange-500/20 px-4 py-2 font-bold text-orange-200">
+                  <div className="animate-shake mx-auto max-w-lg rounded-2xl border border-orange-400 bg-orange-500/20 px-4 py-2 font-bold text-orange-200">
                     SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Ulangi
                     Suit!
                   </div>
                 )}
 
                 <div className="mx-auto grid max-w-3xl grid-cols-3 items-center gap-4">
-                  <div className="rounded-2xl border-2 border-red-500 bg-danger-bg p-5 shadow-danger-red">
+                  <div className="animate-clash-left rounded-2xl border-2 border-red-500 bg-danger-bg p-5 shadow-danger-red">
                     <div className="text-xs uppercase text-red-400">Penantang</div>
                     <div className="mt-1 font-arcade text-xl text-white">
                       {round.challengerName}
@@ -154,11 +184,11 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                       {round.challengerPicked ? 'SUDAH KUNCI PILIHAN' : 'Memilih...'}
                     </div>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <Swords className="h-8 w-8 text-red-500 animate-pulse" />
+                  <div className="animate-heartbeat flex flex-col items-center gap-1">
+                    <Swords className="h-8 w-8 text-red-500" />
                     <div className="font-arcade text-3xl text-red-400">VS</div>
                   </div>
-                  <div className="rounded-2xl border-2 border-orange-500 bg-danger-bg p-5">
+                  <div className="animate-clash-right rounded-2xl border-2 border-orange-500 bg-danger-bg p-5">
                     <div className="text-xs uppercase text-orange-300">Penjawab</div>
                     <div className="mt-1 font-arcade text-xl text-white">
                       {round.answererName}
@@ -192,7 +222,7 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                     </p>
                   </div>
                 ) : (
-                  <div className="animate-danger-glow mx-auto max-w-3xl rounded-3xl border-2 border-red-500 bg-danger-bg p-8">
+                  <div className="animate-shake animate-danger-glow mx-auto max-w-3xl rounded-3xl border-2 border-red-500 bg-danger-bg p-8">
                     <Eye className="mx-auto h-14 w-14 text-red-400" />
                     <div className="mt-3 font-arcade text-xl text-red-400 sm:text-3xl">
                       TERBONGKAR! {round.challengerName?.toUpperCase()} MENANG!

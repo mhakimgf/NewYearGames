@@ -11,6 +11,7 @@ import {
   type RoomStateDTO,
   type VotingProgressDTO,
 } from '@sipaling/shared';
+import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
@@ -19,7 +20,15 @@ import { ParticipantGrid } from '@/components/ParticipantGrid';
 import { SoundToggle } from '@/components/SoundToggle';
 import { AnjingPlayerView } from '@/components/anjing/AnjingPlayerView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
-import { playAwardsFanfare, playRevealFanfare, playVoteConfirm, playVotingClosed } from '@/lib/sfx';
+import {
+  playAwardsFanfare,
+  playDrumroll,
+  playRevealFanfare,
+  playRoundStart,
+  playVoteConfirm,
+  playVotingClosed,
+  triggerHaptic,
+} from '@/lib/sfx';
 import { getLastRoomCode, loadPlayerSession } from '@/lib/storage';
 
 function GamePageContent() {
@@ -170,15 +179,18 @@ function GamePageContent() {
 
     setHasVoted(true);
     playVoteConfirm();
+    triggerHaptic(25);
   };
 
   useEffect(() => {
     if (!state) return;
+    if (state.gameType === 'GAME_ANJING') return;
     if (state.status === 'FINISHED') {
       const key = `finished_${state.completedRoundsCount}`;
       if (lastSoundKeyRef.current !== key) {
         lastSoundKeyRef.current = key;
         playAwardsFanfare();
+        triggerHaptic([40, 30, 70]);
       }
       return;
     }
@@ -186,17 +198,28 @@ function GamePageContent() {
     if (!r) return;
     const key = `${r.id}_${r.status}`;
     if (lastSoundKeyRef.current === key) return;
-    if (r.status === 'CLOSED') {
-      lastSoundKeyRef.current = key;
+    lastSoundKeyRef.current = key;
+    if (r.status === 'VOTING') {
+      playRoundStart();
+    } else if (r.status === 'CLOSED') {
       playVotingClosed();
+      playDrumroll();
     } else if (r.status === 'REVEALED') {
-      lastSoundKeyRef.current = key;
       playRevealFanfare();
+      triggerHaptic([35, 30, 60]);
     }
   }, [state]);
 
   const activeRound = state?.activeRound ?? null;
   const isDanger = state?.gameType === 'GAME_ANJING';
+  const showDangerVignette =
+    isDanger &&
+    Boolean(
+      state?.anjing?.activeRound &&
+        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(
+          state.anjing.activeRound.status
+        )
+    );
   const confettiKey =
     state?.status === 'FINISHED'
       ? `awards_${state.completedRoundsCount}`
@@ -205,8 +228,9 @@ function GamePageContent() {
       : null;
 
   return (
-    <div className={isDanger ? 'danger-grid-bg min-h-[100dvh]' : 'min-h-[100dvh]'}>
-    <main className="mx-auto max-w-2xl px-3 pb-28 pt-3 sm:px-4 sm:pt-4">
+    <div className={isDanger ? 'danger-grid-bg relative min-h-[100dvh]' : 'relative min-h-[100dvh]'}>
+    <AmbientBackdrop theme={isDanger ? 'danger' : 'arcade'} dangerVignette={showDangerVignette} />
+    <main className="relative z-10 mx-auto max-w-2xl px-3 pb-28 pt-3 sm:px-4 sm:pt-4">
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -257,10 +281,11 @@ function GamePageContent() {
           </div>
 
           <div className="space-y-3">
-            {state.awards.map((award) => (
+            {state.awards.map((award, idx) => (
               <div
                 key={award.code}
-                className="rounded-2xl border border-arcade-purple/40 bg-arcade-bg/85 p-4"
+                className="animate-slide-up rounded-2xl border border-arcade-purple/40 bg-arcade-bg/85 p-4"
+                style={{ animationDelay: `${idx * 65}ms` }}
               >
                 <div className="text-xs font-bold uppercase tracking-wider text-arcade-blue">
                   {award.title}
@@ -373,8 +398,8 @@ function GamePageContent() {
           )}
 
           {activeRound.status === 'CLOSED' && (
-            <section className="pixel-card rounded-3xl p-8 text-center">
-              <div className="font-arcade text-base text-arcade-yellow">
+            <section className="pixel-card animate-shake rounded-3xl p-8 text-center">
+              <div className="font-arcade text-base text-arcade-yellow animate-pulse">
                 VOTING DITUTUP!
               </div>
               <p className="mt-2 text-sm text-arcade-blue">
@@ -402,7 +427,8 @@ function GamePageContent() {
                   {activeRound.result.rankings.slice(0, 5).map((entry, idx) => (
                     <div
                       key={entry.playerId}
-                      className="flex items-center justify-between rounded-xl bg-arcade-bg/80 px-3 py-2 text-sm"
+                      className="animate-slide-up flex items-center justify-between rounded-xl bg-arcade-bg/80 px-3 py-2 text-sm"
+                      style={{ animationDelay: `${idx * 70}ms` }}
                     >
                       <span className="font-semibold">
                         #{idx + 1} {entry.name}

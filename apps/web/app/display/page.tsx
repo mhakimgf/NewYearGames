@@ -10,6 +10,7 @@ import {
   type RoomStateDTO,
   type VotingProgressDTO,
 } from '@sipaling/shared';
+import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
@@ -18,7 +19,14 @@ import { QRCodeCard } from '@/components/QRCodeCard';
 import { SoundToggle } from '@/components/SoundToggle';
 import { AnjingDisplayView } from '@/components/anjing/AnjingDisplayView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
-import { playAwardsFanfare, playRevealFanfare, playVotingClosed } from '@/lib/sfx';
+import {
+  playAwardsFanfare,
+  playDrumroll,
+  playJoinBlip,
+  playRevealFanfare,
+  playRoundStart,
+  playVotingClosed,
+} from '@/lib/sfx';
 import { getLastRoomCode } from '@/lib/storage';
 
 function DisplayPageContent() {
@@ -32,9 +40,16 @@ function DisplayPageContent() {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastSoundKeyRef = useRef<string>('');
+  const prevConnectedRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!state) return;
+    if (prevConnectedRef.current !== null && state.connectedCount > prevConnectedRef.current) {
+      playJoinBlip();
+    }
+    prevConnectedRef.current = state.connectedCount;
+
+    if (state.gameType === 'GAME_ANJING') return;
     if (state.status === 'FINISHED') {
       const key = `finished_${state.completedRoundsCount}`;
       if (lastSoundKeyRef.current !== key) {
@@ -47,11 +62,13 @@ function DisplayPageContent() {
     if (!r) return;
     const key = `${r.id}_${r.status}`;
     if (lastSoundKeyRef.current === key) return;
-    if (r.status === 'CLOSED') {
-      lastSoundKeyRef.current = key;
+    lastSoundKeyRef.current = key;
+    if (r.status === 'VOTING') {
+      playRoundStart();
+    } else if (r.status === 'CLOSED') {
       playVotingClosed();
+      playDrumroll();
     } else if (r.status === 'REVEALED') {
-      lastSoundKeyRef.current = key;
       playRevealFanfare();
     }
   }, [state]);
@@ -153,6 +170,14 @@ function DisplayPageContent() {
 
   const activeRound = state?.activeRound ?? null;
   const isDanger = state?.gameType === 'GAME_ANJING';
+  const showDangerVignette =
+    isDanger &&
+    Boolean(
+      state?.anjing?.activeRound &&
+        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(
+          state.anjing.activeRound.status
+        )
+    );
   const confettiKey =
     state?.status === 'FINISHED'
       ? `awards_${state.completedRoundsCount}`
@@ -161,8 +186,13 @@ function DisplayPageContent() {
       : null;
 
   return (
-    <div className={isDanger ? 'danger-grid-bg min-h-screen' : 'min-h-screen'}>
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6">
+    <div className={isDanger ? 'danger-grid-bg relative min-h-screen' : 'relative min-h-screen'}>
+    <AmbientBackdrop
+      theme={isDanger ? 'danger' : 'arcade'}
+      scanlines
+      dangerVignette={showDangerVignette}
+    />
+    <main className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6">
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -316,7 +346,7 @@ function DisplayPageContent() {
             )}
 
             {activeRound.status === 'CLOSED' && (
-              <div className="mt-10 space-y-3">
+              <div className="animate-shake mt-10 space-y-3">
                 <div className="font-arcade text-2xl text-arcade-yellow animate-pulse sm:text-4xl">
                   VOTING DITUTUP!
                 </div>
@@ -355,7 +385,8 @@ function DisplayPageContent() {
                       return (
                         <div
                           key={entry.playerId}
-                          className="rounded-xl border border-arcade-purple/30 bg-arcade-bg/80 p-3"
+                          className="animate-slide-up rounded-xl border border-arcade-purple/30 bg-arcade-bg/80 p-3"
+                          style={{ animationDelay: `${idx * 90}ms` }}
                         >
                           <div className="flex items-center justify-between text-base font-bold">
                             <span>
@@ -367,8 +398,8 @@ function DisplayPageContent() {
                           </div>
                           <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-arcade-surface">
                             <div
-                              className="h-full bg-arcade-blue"
-                              style={{ width: `${pct}%` }}
+                              className="animate-bar-grow h-full bg-gradient-to-r from-arcade-purple to-arcade-blue"
+                              style={{ width: `${pct}%`, animationDelay: `${idx * 90 + 120}ms` }}
                             />
                           </div>
                         </div>
@@ -395,10 +426,11 @@ function DisplayPageContent() {
           </div>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {state.awards.map((award) => (
+            {state.awards.map((award, idx) => (
               <div
                 key={award.code}
-                className="flex flex-col justify-between rounded-2xl border-2 border-arcade-purple/50 bg-arcade-bg/90 p-4"
+                className="animate-slide-up flex flex-col justify-between rounded-2xl border-2 border-arcade-purple/50 bg-arcade-bg/90 p-4"
+                style={{ animationDelay: `${idx * 80}ms` }}
               >
                 <div>
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-arcade-blue">
