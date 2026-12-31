@@ -1,12 +1,21 @@
 import type { Server, Socket } from 'socket.io';
 import {
+  AnjingDecideChallengerSchema,
+  AnjingRoundActionSchema,
+  AnjingStartRoundSchema,
+  AnjingSubmitAnswerSchema,
+  AnjingSubmitQuestionSchema,
+  AnjingSubmitSuitSchema,
+  GameTypeSchema,
   JoinRoomSchema,
   SOCKET_EVENTS,
+  SetGameModeSchema,
   StartRoundSchema,
   SubmitVoteSchema,
   type SocketAck,
 } from '@sipaling/shared';
 import { prisma } from '../db';
+import { anjingEngine } from '../engine/anjingEngine';
 import { gameEngine } from '../engine/gameEngine';
 import { generateToken, hashToken, verifyRoomHostToken, verifyToken } from '../services/auth';
 import { createRoom, findPlayerByToken, getRoomState, releasePlayerClaim } from '../services/roomService';
@@ -40,6 +49,7 @@ function reply<T>(ack: unknown, payload: SocketAck<T>): void {
 
 export function registerSocketHandlers(io: Server): void {
   gameEngine.attachIO(io);
+  anjingEngine.attachIO(io);
 
   io.on('connection', (socket: Socket) => {
     const meta: SocketMeta = {
@@ -63,10 +73,17 @@ export function registerSocketHandlers(io: Server): void {
       return meta.roomCode;
     };
 
-    socket.on(SOCKET_EVENTS.ROOM_CREATE, async (_payload, ack) => {
+    socket.on(SOCKET_EVENTS.ROOM_CREATE, async (rawPayload, ack) => {
       if (!guardRate(ack)) return;
       try {
-        const created = await createRoom();
+        const parsedGame = rawPayload?.gameType
+          ? GameTypeSchema.safeParse(rawPayload.gameType)
+          : null;
+        if (parsedGame && !parsedGame.success) {
+          reply(ack, { ok: false, error: 'Mode game tidak valid' });
+          return;
+        }
+        const created = await createRoom(parsedGame?.data ?? 'SI_PALING');
         meta.roomCode = created.code;
         meta.role = 'host';
         meta.playerId = undefined;
@@ -343,6 +360,208 @@ export function registerSocketHandlers(io: Server): void {
         reply(ack, { ok: true, data: state });
       } catch (err) {
         reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mereset sesi peserta' });
+      }
+    });
+
+    // Game mode switching & Game Anjing handlers
+    socket.on(SOCKET_EVENTS.GAME_SET_MODE, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      const code = await requireHostSocket(ack);
+      if (!code) return;
+      try {
+        const parsed = SetGameModeSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Mode game tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.setGameMode(code, parsed.data.gameType);
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mengganti mode game' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_START_ROUND, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      const code = await requireHostSocket(ack);
+      if (!code) return;
+      try {
+        const parsed = AnjingStartRoundSchema.safeParse(rawPayload ?? {});
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Parameter ronde tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.startRound(code, parsed.data);
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal memulai ronde Game Anjing' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_NEXT_ROUND, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode) {
+        reply(ack, { ok: false, error: 'Belum terhubung ke room' });
+        return;
+      }
+      try {
+        const parsed = AnjingStartRoundSchema.safeParse(rawPayload ?? {});
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Parameter ronde tidak valid' });
+          return;
+        }
+
+        if (meta.role !== 'host') {
+          if (meta.role !== 'player' || !meta.playerId || parsed.data.askerPlayerId) {
+            reply(ack, { ok: false, error: 'Akses ditolak' });
+            return;
+          }
+          const current = await getRoomState(meta.roomCode);
+          const finishedRound = current.anjing?.activeRound;
+          const isEnded =
+            finishedRound?.status === 'ENDED_SECRET' || finishedRound?.status === 'ENDED_REVEALED';
+          if (!isEnded || current.anjing?.nextAskerPlayerId !== meta.playerId) {
+            reply(ack, { ok: false, error: 'Hanya host atau pembuat pertanyaan berikutnya yang dapat memulai ronde baru' });
+            return;
+          }
+        }
+
+        const state = await anjingEngine.startRound(meta.roomCode, parsed.data);
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal lanjut ronde Game Anjing' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_SKIP_ROUND, async (_payload, ack) => {
+      if (!guardRate(ack)) return;
+      const code = await requireHostSocket(ack);
+      if (!code) return;
+      try {
+        const state = await anjingEngine.skipRound(code);
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal melewati ronde' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_SUBMIT_QUESTION, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode || meta.role !== 'player' || !meta.playerId) {
+        reply(ack, { ok: false, error: 'Harus masuk sebagai pemain' });
+        return;
+      }
+      try {
+        const parsed = AnjingSubmitQuestionSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: parsed.error.issues[0]?.message ?? 'Data pertanyaan tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.submitQuestion(
+          meta.roomCode,
+          meta.playerId,
+          parsed.data.roundId,
+          parsed.data.questionText,
+          parsed.data.answererPlayerId
+        );
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mengirim pertanyaan' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_SUBMIT_ANSWER, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode || meta.role !== 'player' || !meta.playerId) {
+        reply(ack, { ok: false, error: 'Harus masuk sebagai pemain' });
+        return;
+      }
+      try {
+        const parsed = AnjingSubmitAnswerSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: parsed.error.issues[0]?.message ?? 'Data jawaban tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.submitAnswer(
+          meta.roomCode,
+          meta.playerId,
+          parsed.data.roundId,
+          parsed.data.targetPlayerId
+        );
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mengirim jawaban' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_REQUEST_CHALLENGE, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode || meta.role !== 'player' || !meta.playerId) {
+        reply(ack, { ok: false, error: 'Harus masuk sebagai pemain' });
+        return;
+      }
+      try {
+        const parsed = AnjingRoundActionSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Data ronde tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.requestChallenge(
+          meta.roomCode,
+          meta.playerId,
+          parsed.data.roundId
+        );
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mengajukan tantangan' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_DECIDE_CHALLENGER, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode || meta.role !== 'player' || !meta.playerId) {
+        reply(ack, { ok: false, error: 'Harus masuk sebagai pemain' });
+        return;
+      }
+      try {
+        const parsed = AnjingDecideChallengerSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Data keputusan penantang tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.decideChallenger(
+          meta.roomCode,
+          meta.playerId,
+          parsed.data.roundId,
+          parsed.data.challengerPlayerId
+        );
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal memilih penantang Suit' });
+      }
+    });
+
+    socket.on(SOCKET_EVENTS.ANJING_SUBMIT_SUIT, async (rawPayload, ack) => {
+      if (!guardRate(ack)) return;
+      if (!meta.roomCode || meta.role !== 'player' || !meta.playerId) {
+        reply(ack, { ok: false, error: 'Harus masuk sebagai pemain' });
+        return;
+      }
+      try {
+        const parsed = AnjingSubmitSuitSchema.safeParse(rawPayload);
+        if (!parsed.success) {
+          reply(ack, { ok: false, error: 'Pilihan Suit tidak valid' });
+          return;
+        }
+        const state = await anjingEngine.submitSuit(
+          meta.roomCode,
+          meta.playerId,
+          parsed.data.roundId,
+          parsed.data.choice
+        );
+        reply(ack, { ok: true, data: state });
+      } catch (err) {
+        reply(ack, { ok: false, error: err instanceof Error ? err.message : 'Gagal mengirim pilihan Suit' });
       }
     });
 

@@ -16,7 +16,8 @@
     "db:seed": "npx prisma db seed",
     "typecheck": "npm run build:packages && npm run typecheck --workspace=@sipaling/server && npm run typecheck --workspace=@sipaling/web",
     "verify:core": "tsx apps/server/src/scripts/verify-core.ts",
-    "verify:24": "tsx apps/server/src/scripts/verify-24players.ts"
+    "verify:24": "tsx apps/server/src/scripts/verify-24players.ts",
+    "verify:anjing": "tsx apps/server/src/scripts/verify-anjing.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

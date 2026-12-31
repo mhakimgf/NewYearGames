@@ -4,6 +4,66 @@ export type RoomStatus = 'LOBBY' | 'IN_PROGRESS' | 'FINISHED';
 export type RoundStatus = 'PENDING' | 'VOTING' | 'CLOSED' | 'REVEALED' | 'SKIPPED';
 export type QuestionCategory = QuestionCategoryKey;
 
+export type GameType = 'SI_PALING' | 'GAME_ANJING';
+export type AnjingRoundStatus =
+  | 'WRITING_QUESTION'
+  | 'WAITING_ANSWER'
+  | 'CHALLENGE_OPEN'
+  | 'SUIT_DUEL'
+  | 'ENDED_SECRET'
+  | 'ENDED_REVEALED'
+  | 'SKIPPED';
+export type SuitChoice = 'BATU' | 'GUNTING' | 'KERTAS';
+export type SuitOutcome = 'DRAW' | 'ANSWERER_WON' | 'CHALLENGER_WON';
+
+export interface AnjingChallengeDTO {
+  id: string;
+  requesterPlayerId: string;
+  requesterName: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+}
+
+export interface AnjingAskerStatDTO {
+  playerId: string;
+  name: string;
+  askCount: number;
+}
+
+export interface AnjingRoundPublicDTO {
+  id: string;
+  roundNumber: number;
+  status: AnjingRoundStatus;
+  askerPlayerId: string;
+  askerName: string;
+  answererPlayerId: string | null;
+  answererName: string | null;
+  answerTargetPlayerId: string | null;
+  answerTargetPlayerName: string | null;
+  challengerPlayerId: string | null;
+  challengerName: string | null;
+  suitAttempt: number;
+  challengerPicked: boolean;
+  answererPicked: boolean;
+  lastChallengerChoice: SuitChoice | null;
+  lastAnswererChoice: SuitChoice | null;
+  lastSuitOutcome: SuitOutcome | null;
+  questionRevealed: boolean;
+  revealedQuestionText: string | null;
+  secretQuestionText?: string | null;
+  mySuitChoice?: SuitChoice | null;
+  challenges: AnjingChallengeDTO[];
+}
+
+export interface AnjingStateDTO {
+  activeRound: AnjingRoundPublicDTO | null;
+  completedRoundsCount: number;
+  nextAskerPlayerId: string | null;
+  nextAskerName: string | null;
+  askerStats: AnjingAskerStatDTO[];
+  leastAskerIds: string[];
+  minAskCount: number;
+}
+
 export interface PlayerPublic {
   id: string;
   name: string;
@@ -83,6 +143,7 @@ export interface RoomStateDTO {
   roomId: string;
   code: string;
   status: RoomStatus;
+  gameType: GameType;
   serverNow: number;
   players: PlayerPublic[];
   connectedCount: number;
@@ -93,6 +154,7 @@ export interface RoomStateDTO {
   completedRoundsCount: number;
   awards: AwardDTO[];
   stats: PlayerStatsDTO[];
+  anjing?: AnjingStateDTO | null;
   myPlayerId?: string;
   myHasVoted?: boolean;
 }

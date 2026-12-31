@@ -7,6 +7,8 @@ const categoryValues = QUESTION_CATEGORIES.map((c) => c.key) as [
 ];
 
 export const QuestionCategorySchema = z.enum(categoryValues);
+export const GameTypeSchema = z.enum(['SI_PALING', 'GAME_ANJING']);
+export const SuitChoiceSchema = z.enum(['BATU', 'GUNTING', 'KERTAS']);
 
 export const RoomCodeSchema = z
   .string()
@@ -67,4 +69,41 @@ export const StartRoundSchema = z.object({
 export const SubmitVoteSchema = z.object({
   roundId: z.string().min(1),
   targetPlayerId: z.string().min(1),
+});
+
+export const SetGameModeSchema = z.object({
+  gameType: GameTypeSchema,
+});
+
+export const AnjingStartRoundSchema = z.object({
+  askerPlayerId: z.string().min(1).optional(),
+});
+
+export const AnjingSubmitQuestionSchema = z.object({
+  roundId: z.string().min(1),
+  questionText: z
+    .string()
+    .trim()
+    .min(3, 'Pertanyaan minimal 3 karakter')
+    .max(240, 'Pertanyaan maksimal 240 karakter'),
+  answererPlayerId: z.string().min(1),
+});
+
+export const AnjingSubmitAnswerSchema = z.object({
+  roundId: z.string().min(1),
+  targetPlayerId: z.string().min(1),
+});
+
+export const AnjingRoundActionSchema = z.object({
+  roundId: z.string().min(1),
+});
+
+export const AnjingDecideChallengerSchema = z.object({
+  roundId: z.string().min(1),
+  challengerPlayerId: z.string().min(1).nullable().optional(),
+});
+
+export const AnjingSubmitSuitSchema = z.object({
+  roundId: z.string().min(1),
+  choice: SuitChoiceSchema,
 });

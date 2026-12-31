@@ -15,6 +15,7 @@ import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { SoundToggle } from '@/components/SoundToggle';
+import { AnjingDisplayView } from '@/components/anjing/AnjingDisplayView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import { playAwardsFanfare, playRevealFanfare, playVotingClosed } from '@/lib/sfx';
 import { getLastRoomCode } from '@/lib/storage';
@@ -162,7 +163,9 @@ function DisplayPageContent() {
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="font-arcade text-xl text-arcade-yellow sm:text-2xl">SI PALING</span>
+          <span className="font-arcade text-xl text-arcade-yellow sm:text-2xl">
+            {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
+          </span>
           <span className="rounded-full border border-arcade-blue/50 bg-arcade-surface px-3 py-1 text-xs font-bold uppercase tracking-widest text-arcade-blue">
             New Year Arcade 2027
           </span>
@@ -226,7 +229,11 @@ function DisplayPageContent() {
         </section>
       )}
 
-      {state?.status === 'IN_PROGRESS' && !activeRound && (
+      {state?.gameType === 'GAME_ANJING' && state.status !== 'LOBBY' && state.anjing && (
+        <AnjingDisplayView anjing={state.anjing} />
+      )}
+
+      {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && !activeRound && (
         <section className="pixel-card flex flex-1 flex-col items-center justify-center rounded-3xl p-10 text-center">
           <Sparkles className="h-14 w-14 text-arcade-yellow animate-pulse" />
           <h2 className="mt-4 font-arcade text-2xl text-arcade-yellow sm:text-3xl">
@@ -241,7 +248,7 @@ function DisplayPageContent() {
         </section>
       )}
 
-      {state?.status === 'IN_PROGRESS' && activeRound && (
+      {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && activeRound && (
         <section className="flex flex-1 flex-col justify-center gap-6">
           <div className="pixel-card rounded-3xl p-8 text-center sm:p-10">
             <div className="inline-flex items-center gap-2 rounded-full border border-arcade-blue/50 bg-arcade-bg px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-arcade-blue">

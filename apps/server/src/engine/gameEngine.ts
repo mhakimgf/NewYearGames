@@ -581,6 +581,7 @@ export class GameEngine {
           data: {
             roomId: room.id,
             status: 'ACTIVE',
+            gameType: room.gameType,
             currentRoundNumber: 0,
           },
         });

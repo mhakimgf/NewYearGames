@@ -1,12 +1,24 @@
-# SI PALING - New Year Arcade 2027
+# SI PALING & GAME ANJING - New Year Arcade 2027
 
-Real-time multiplayer social voting party game built for 24 participants on smartphones, controlled by a Host Dashboard and shown on a shared Main Display / Projector.
+Real-time multiplayer party gaming platform for 24 participants on smartphones, controlled by a Host Dashboard and shown on a shared Main Display / Projector.
+
+## Games Included
+
+1. **SI PALING**:
+   - Anonymous 20-second social voting across 40+ seeded Indonesian questions in 8 categories (`Receh`, `Kebiasaan`, `Percintaan`, `Masa Depan`, `Sosial`, `Chaos`, `Personality`, `Random`).
+   - Server-authoritative countdown timer, live vote progress, tie support, retro arcade SFX, confetti, and **SI PALING AWARDS 2027**.
+2. **GAME ANJING**:
+   - Player A writes a secret question pointing to one person in the room and picks Player B to answer.
+   - Only A and B see the question; everyone else sees only B's chosen answer.
+   - Any other player can challenge B to Suit (with A's approval), or A duels B directly in Rock-Paper-Scissors (`BATU`, `GUNTING`, `KERTAS`).
+   - If B wins, the question stays secret forever; if A/Challenger wins, the question is revealed to everyone!
+   - Player B automatically becomes the next round's question maker, with a live tracker showing who has asked the fewest questions.
 
 ## Tech Stack
 - **Monorepo:** npm workspaces (`apps/*`, `packages/*`), TypeScript 5.7, Node.js 22
 - **Frontend (`apps/web`):** Next.js 15 (App Router, `output: 'standalone'`), React 19, Tailwind CSS 3, Socket.IO Client, QRCode, Lucide Icons, Web Audio SFX, Canvas Confetti
 - **Backend (`apps/server`):** Express 4, Socket.IO 4, Zod, Helmet, Express Rate Limit
-- **Database (`prisma`):** PostgreSQL + Prisma ORM (40 seeded Indonesian questions across 8 categories, 24 default participants)
+- **Database (`prisma`):** PostgreSQL + Prisma ORM
 
 ## Quick Start (Local Development)
 
@@ -28,6 +40,7 @@ Real-time multiplayer social voting party game built for 24 participants on smar
    npm run dev:web
    ```
 5. Open:
+   - Landing Hub: `http://localhost:3000`
    - Host Dashboard: `http://localhost:3000/host`
    - Main Display / Projector: `http://localhost:3000/display`
    - Player Join (LAN): `http://<YOUR-LAN-IP>:3000/join`
@@ -36,8 +49,9 @@ Real-time multiplayer social voting party game built for 24 participants on smar
 
 - Typecheck all workspaces: `npm run typecheck`
 - Build all workspaces: `npm run build`
-- Core game E2E verification (Socket.IO + PostgreSQL): `npm run verify:core`
-- 24-player simultaneous load & tie verification: `npm run verify:24`
+- SI PALING core E2E test: `npm run verify:core`
+- SI PALING 24-player simultaneous load & tie test: `npm run verify:24`
+- Game Anjing privacy, challenger, suit & rotation test: `npm run verify:anjing`
 
 ## Docker & Homelab / VPS Deployment
 

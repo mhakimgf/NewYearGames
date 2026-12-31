@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { CreatePlayerSchema, UpdatePlayerSchema } from '@sipaling/shared';
+import { CreatePlayerSchema, GameTypeSchema, UpdatePlayerSchema } from '@sipaling/shared';
 import { gameEngine } from '../engine/gameEngine';
 import { requireHostAuth, verifyRoomHostToken } from '../services/auth';
 import {
@@ -14,9 +14,18 @@ import {
 
 export const roomsRouter = Router();
 
-roomsRouter.post('/', async (_req, res) => {
+roomsRouter.post('/', async (req, res) => {
   try {
-    const created = await createRoom();
+    let gameType: 'SI_PALING' | 'GAME_ANJING' = 'SI_PALING';
+    if (req.body?.gameType !== undefined) {
+      const parsed = GameTypeSchema.safeParse(req.body.gameType);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Mode game tidak valid' });
+        return;
+      }
+      gameType = parsed.data;
+    }
+    const created = await createRoom(gameType);
     res.status(201).json(created);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal membuat room' });

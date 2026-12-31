@@ -21,6 +21,7 @@ import {
 import { CATEGORY_LABEL_MAP, QUESTION_CATEGORIES } from '@sipaling/config';
 import {
   SOCKET_EVENTS,
+  type GameType,
   type QuestionCategory,
   type QuestionDTO,
   type RoomStateDTO,
@@ -29,6 +30,7 @@ import {
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { QRCodeCard } from '@/components/QRCodeCard';
+import { AnjingHostPanel } from '@/components/anjing/AnjingHostPanel';
 import {
   addPlayerApi,
   createQuestionApi,
@@ -153,11 +155,11 @@ function HostDashboardContent() {
     };
   }, [roomCode, hostToken, loadQuestions]);
 
-  const handleCreateRoom = async () => {
+  const handleCreateRoom = async (gameType: GameType = 'SI_PALING') => {
     setAuthLoading(true);
     setError(null);
     try {
-      const created = await createRoomApi();
+      const created = await createRoomApi(gameType);
       saveHostSession({ roomCode: created.code, hostToken: created.hostToken });
       setRoomCode(created.code);
       setHostToken(created.hostToken);
@@ -245,15 +247,27 @@ function HostDashboardContent() {
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={authLoading}
-            onClick={() => void handleCreateRoom()}
-            className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-4 text-base font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:opacity-50"
-          >
-            <Plus className="h-5 w-5" />
-            {authLoading ? 'Membuat Room...' : 'BUAT ROOM BARU (24 PESERTA)'}
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void handleCreateRoom('SI_PALING')}
+              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              {authLoading ? 'Membuat...' : 'ROOM SI PALING'}
+            </button>
+
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void handleCreateRoom('GAME_ANJING')}
+              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-blue bg-arcade-blue py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-blue hover:bg-sky-300 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              {authLoading ? 'Membuat...' : 'ROOM GAME ANJING'}
+            </button>
+          </div>
 
           <form
             onSubmit={handleReconnectHost}
@@ -303,7 +317,7 @@ function HostDashboardContent() {
             {state.code}
           </span>
           <span className="rounded-full bg-arcade-bg px-3 py-1 text-xs font-bold text-arcade-blue">
-            Status: {state.status}
+            {state.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'} | {state.status}
           </span>
           <ConnectionBadge connected={connected} />
         </div>
@@ -355,18 +369,55 @@ function HostDashboardContent() {
             <h2 className="font-arcade text-sm text-arcade-yellow">KONTROL GAME</h2>
 
             {state.status === 'LOBBY' && (
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() => void runHostSocketAction(SOCKET_EVENTS.GAME_START)}
-                className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-400 py-3.5 text-base font-extrabold text-arcade-bg hover:bg-emerald-300"
-              >
-                <Play className="h-5 w-5" />
-                MULAI GAME SEKARANG
-              </button>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() =>
+                      void runHostSocketAction(SOCKET_EVENTS.GAME_SET_MODE, {
+                        gameType: 'SI_PALING',
+                      })
+                    }
+                    className={`rounded-xl border py-2 text-xs font-extrabold ${
+                      state.gameType === 'SI_PALING'
+                        ? 'border-arcade-yellow bg-arcade-yellow/20 text-arcade-yellow'
+                        : 'border-white/15 bg-arcade-bg text-white/60 hover:text-white'
+                    }`}
+                  >
+                    Mode: SI PALING
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() =>
+                      void runHostSocketAction(SOCKET_EVENTS.GAME_SET_MODE, {
+                        gameType: 'GAME_ANJING',
+                      })
+                    }
+                    className={`rounded-xl border py-2 text-xs font-extrabold ${
+                      state.gameType === 'GAME_ANJING'
+                        ? 'border-arcade-blue bg-arcade-blue/20 text-arcade-blue'
+                        : 'border-white/15 bg-arcade-bg text-white/60 hover:text-white'
+                    }`}
+                  >
+                    Mode: GAME ANJING
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={() => void runHostSocketAction(SOCKET_EVENTS.GAME_START)}
+                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-400 py-3.5 text-base font-extrabold text-arcade-bg hover:bg-emerald-300"
+                >
+                  <Play className="h-5 w-5" />
+                  MULAI GAME SEKARANG
+                </button>
+              </div>
             )}
 
-            {state.status === 'IN_PROGRESS' && (
+            {state.status === 'IN_PROGRESS' && state.gameType === 'SI_PALING' && (
               <div className="space-y-3">
                 {activeRound && (
                   <div className="rounded-2xl border border-arcade-purple/40 bg-arcade-bg/85 p-4 space-y-3">
@@ -521,9 +572,19 @@ function HostDashboardContent() {
           <QRCodeCard roomCode={state.code} size={180} />
         </div>
 
-        {/* Right Column: Questions Manager & Participant Manager */}
+        {/* Right Column: Game Anjing / Questions Manager & Participant Manager */}
         <div className="space-y-6">
-          {/* Question Manager */}
+          {state.gameType === 'GAME_ANJING' && state.status === 'IN_PROGRESS' && state.anjing && (
+            <AnjingHostPanel
+              state={state}
+              anjing={state.anjing}
+              actionLoading={actionLoading}
+              onRunSocketAction={runHostSocketAction}
+            />
+          )}
+
+          {/* Question Manager (SI PALING) */}
+          {state.gameType !== 'GAME_ANJING' && (
           <section className="pixel-card space-y-4 rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-arcade text-sm text-arcade-yellow">
@@ -714,6 +775,7 @@ function HostDashboardContent() {
               })}
             </div>
           </section>
+          )}
 
           {/* Participant Status & Pre-game Editor */}
           <section className="pixel-card space-y-4 rounded-3xl p-5">

@@ -16,6 +16,7 @@ import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { ParticipantGrid } from '@/components/ParticipantGrid';
 import { SoundToggle } from '@/components/SoundToggle';
+import { AnjingPlayerView } from '@/components/anjing/AnjingPlayerView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import { playAwardsFanfare, playRevealFanfare, playVoteConfirm, playVotingClosed } from '@/lib/sfx';
 import { getLastRoomCode, loadPlayerSession } from '@/lib/storage';
@@ -37,6 +38,10 @@ function GamePageContent() {
   const [hasVoted, setHasVoted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [secretQuestionOverride, setSecretQuestionOverride] = useState<{
+    roundId: string;
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!roomCode) {
@@ -110,6 +115,16 @@ function GamePageContent() {
       setError(null);
       setState(nextState);
     });
+
+    socket.on(
+      SOCKET_EVENTS.ANJING_SECRET_QUESTION,
+      (payload: { roundId: string; secretQuestionText: string }) => {
+        setSecretQuestionOverride({
+          roundId: payload.roundId,
+          text: payload.secretQuestionText,
+        });
+      }
+    );
 
     socket.on(SOCKET_EVENTS.VOTE_PROGRESS, (progress: VotingProgressDTO) => {
       setState((prev) => {
@@ -192,7 +207,9 @@ function GamePageContent() {
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-4 flex items-center justify-between gap-2">
         <div>
-          <div className="font-arcade text-xs text-arcade-yellow">SI PALING</div>
+          <div className="font-arcade text-xs text-arcade-yellow">
+            {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
+          </div>
           <div className="text-xs text-white/70">
             Room <span className="font-bold text-arcade-blue">{roomCode}</span> |{' '}
             <span className="font-bold text-white">{playerName}</span>
@@ -213,7 +230,17 @@ function GamePageContent() {
         </div>
       )}
 
-      {state?.status === 'FINISHED' && (
+      {state?.gameType === 'GAME_ANJING' && state.status === 'IN_PROGRESS' && state.anjing && (
+        <AnjingPlayerView
+          state={state}
+          anjing={state.anjing}
+          playerId={playerId}
+          socket={socketRef.current}
+          secretQuestionOverride={secretQuestionOverride}
+        />
+      )}
+
+      {state?.gameType !== 'GAME_ANJING' && state?.status === 'FINISHED' && (
         <section className="pixel-card space-y-5 rounded-3xl p-6">
           <div className="text-center">
             <Trophy className="mx-auto h-10 w-10 text-arcade-yellow" />
@@ -244,7 +271,7 @@ function GamePageContent() {
         </section>
       )}
 
-      {state?.status === 'IN_PROGRESS' && !activeRound && (
+      {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && !activeRound && (
         <section className="pixel-card rounded-3xl p-8 text-center">
           <Clock className="mx-auto h-10 w-10 text-arcade-blue animate-pulse" />
           <h1 className="mt-3 font-arcade text-base text-arcade-yellow">
@@ -256,7 +283,7 @@ function GamePageContent() {
         </section>
       )}
 
-      {state?.status === 'IN_PROGRESS' && activeRound && (
+      {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && activeRound && (
         <div className="space-y-4">
           <section className="pixel-card rounded-3xl p-5">
             <div className="flex items-center justify-between gap-2">

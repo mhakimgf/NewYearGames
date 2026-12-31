@@ -1,4 +1,10 @@
-import type { PlayerPublic, QuestionCategory, QuestionDTO, RoomStateDTO } from '@sipaling/shared';
+import type {
+  GameType,
+  PlayerPublic,
+  QuestionCategory,
+  QuestionDTO,
+  RoomStateDTO,
+} from '@sipaling/shared';
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
@@ -32,12 +38,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export async function createRoomApi(): Promise<{
+export async function createRoomApi(gameType: GameType = 'SI_PALING'): Promise<{
   code: string;
   hostToken: string;
   state: RoomStateDTO;
 }> {
-  return request('/api/rooms', { method: 'POST' });
+  return request('/api/rooms', {
+    method: 'POST',
+    body: JSON.stringify({ gameType }),
+  });
 }
 
 export async function getRoomStateApi(

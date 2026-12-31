@@ -38,11 +38,45 @@ enum QuestionCategory {
   RANDOM
 }
 
+enum GameType {
+  SI_PALING
+  GAME_ANJING
+}
+
+enum AnjingRoundStatus {
+  WRITING_QUESTION
+  WAITING_ANSWER
+  CHALLENGE_OPEN
+  SUIT_DUEL
+  ENDED_SECRET
+  ENDED_REVEALED
+  SKIPPED
+}
+
+enum SuitChoice {
+  BATU
+  GUNTING
+  KERTAS
+}
+
+enum SuitOutcome {
+  DRAW
+  ANSWERER_WON
+  CHALLENGER_WON
+}
+
+enum ChallengeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Room {
   id            String     @id @default(cuid())
   code          String     @unique
   hostTokenHash String
   status        RoomStatus @default(LOBBY)
+  gameType      GameType   @default(SI_PALING)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -92,13 +126,15 @@ model GameSession {
   id                 String        @id @default(cuid())
   roomId             String
   status             SessionStatus @default(ACTIVE)
+  gameType           GameType      @default(SI_PALING)
   currentRoundNumber Int           @default(0)
   createdAt          DateTime      @default(now())
   finishedAt         DateTime?
 
-  room   Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  rounds VotingRound[]
-  awards Award[]
+  room         Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  rounds       VotingRound[]
+  awards       Award[]
+  anjingRounds AnjingRound[]
 
   @@index([roomId, status])
 }
@@ -156,4 +192,44 @@ model Award {
   session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, code])
+}
+
+model AnjingRound {
+  id                   String            @id @default(cuid())
+  sessionId            String
+  roundNumber          Int
+  status               AnjingRoundStatus @default(WRITING_QUESTION)
+  askerPlayerId        String
+  answererPlayerId     String?
+  questionText         String?
+  answerTargetPlayerId String?
+  challengerPlayerId   String?
+  suitAttempt          Int               @default(1)
+  challengerSuitChoice SuitChoice?
+  answererSuitChoice   SuitChoice?
+  lastChallengerChoice SuitChoice?
+  lastAnswererChoice   SuitChoice?
+  lastSuitOutcome      SuitOutcome?
+  questionRevealed     Boolean           @default(false)
+  createdAt            DateTime          @default(now())
+  endedAt              DateTime?
+
+  session    GameSession              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  challenges AnjingChallengeRequest[]
+
+  @@unique([sessionId, roundNumber])
+  @@index([sessionId, status])
+}
+
+model AnjingChallengeRequest {
+  id                String                 @id @default(cuid())
+  roundId           String
+  requesterPlayerId String
+  status            ChallengeRequestStatus @default(PENDING)
+  createdAt         DateTime               @default(now())
+
+  round AnjingRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, requesterPlayerId])
+  @@index([roundId, status])
 }

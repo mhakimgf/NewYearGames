@@ -3,6 +3,7 @@ import { DEFAULT_PARTICIPANTS } from '@sipaling/config';
 import type {
   ActiveRoundDTO,
   AwardDTO,
+  GameType,
   PlayerPublic,
   PlayerStatsDTO,
   QuestionCategory,
@@ -10,6 +11,7 @@ import type {
   RoundResultDTO,
 } from '@sipaling/shared';
 import { prisma } from '../db';
+import { buildAnjingState } from '../engine/anjingEngine';
 import { generateToken, hashToken, verifyToken } from './auth';
 import { buildRoundResult } from '../games/siPaling';
 import { computeSessionStats } from '../scoring/awardsEngine';
@@ -37,7 +39,7 @@ export async function generateUniqueRoomCode(): Promise<string> {
   throw new Error('Gagal membuat kode room unik');
 }
 
-export async function createRoom(): Promise<{
+export async function createRoom(gameType: GameType = 'SI_PALING'): Promise<{
   code: string;
   hostToken: string;
   state: RoomStateDTO;
@@ -52,6 +54,7 @@ export async function createRoom(): Promise<{
         code,
         hostTokenHash,
         status: 'LOBBY',
+        gameType,
       },
     });
 
@@ -59,6 +62,7 @@ export async function createRoom(): Promise<{
       data: {
         roomId: room.id,
         status: 'ACTIVE',
+        gameType,
         currentRoundNumber: 0,
       },
     });
@@ -124,6 +128,14 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
           },
           awards: {
             orderBy: { createdAt: 'asc' },
+          },
+          anjingRounds: {
+            orderBy: { roundNumber: 'desc' },
+            include: {
+              challenges: {
+                orderBy: { createdAt: 'asc' },
+              },
+            },
           },
         },
       },
@@ -219,10 +231,16 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
       )
     : [];
 
+  const anjing =
+    room.gameType === 'GAME_ANJING'
+      ? buildAnjingState(players, session?.anjingRounds ?? [], viewerPlayerId)
+      : null;
+
   return {
     roomId: room.id,
     code: room.code,
     status: room.status,
+    gameType: room.gameType as GameType,
     serverNow: Date.now(),
     players,
     connectedCount,
@@ -233,6 +251,7 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
     completedRoundsCount,
     awards,
     stats,
+    anjing,
     myPlayerId: viewerPlayerId,
     myHasVoted,
   };
