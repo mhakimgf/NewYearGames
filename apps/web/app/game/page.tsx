@@ -196,6 +196,7 @@ function GamePageContent() {
   }, [state]);
 
   const activeRound = state?.activeRound ?? null;
+  const isDanger = state?.gameType === 'GAME_ANJING';
   const confettiKey =
     state?.status === 'FINISHED'
       ? `awards_${state.completedRoundsCount}`
@@ -204,15 +205,16 @@ function GamePageContent() {
       : null;
 
   return (
-    <main className="mx-auto min-h-[100dvh] max-w-2xl px-3 pb-28 pt-3 sm:px-4 sm:pt-4">
+    <div className={isDanger ? 'danger-grid-bg min-h-[100dvh]' : 'min-h-[100dvh]'}>
+    <main className="mx-auto max-w-2xl px-3 pb-28 pt-3 sm:px-4 sm:pt-4">
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-arcade text-xs text-arcade-yellow">
-            {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
+          <div className={`font-arcade text-xs ${isDanger ? 'text-red-400' : 'text-arcade-yellow'}`}>
+            {isDanger ? 'GAME ANJING' : 'SI PALING'}
           </div>
           <div className="truncate text-xs text-white/70">
-            Room <span className="font-bold text-arcade-blue">{roomCode}</span> |{' '}
+            Room <span className={`font-bold ${isDanger ? 'text-orange-300' : 'text-arcade-blue'}`}>{roomCode}</span> |{' '}
             <span className="font-bold text-white">{playerName}</span>
           </div>
         </div>
@@ -416,6 +418,7 @@ function GamePageContent() {
         </div>
       )}
     </main>
+    </div>
   );
 }
 

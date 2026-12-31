@@ -56,22 +56,25 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="space-y-2.5 rounded-2xl border-2 border-arcade-blue/40 bg-arcade-bg/85 p-4 sm:space-y-3 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-arcade text-xs text-arcade-blue sm:text-sm">2. GAME ANJING</span>
-              <Swords className="h-5 w-5 text-arcade-blue" />
+          <div className="relative overflow-hidden rounded-2xl border-2 border-red-500/65 bg-gradient-to-b from-[#2A0B12] to-[#140509] shadow-danger-red">
+            <div className="danger-stripe h-1.5 w-full" />
+            <div className="space-y-2.5 p-4 sm:space-y-3 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="font-arcade text-xs text-red-400 sm:text-sm">2. GAME ANJING</span>
+                <Swords className="h-5 w-5 text-red-500" />
+              </div>
+              <p className="text-xs text-red-100/80 sm:text-sm">
+                Pemain A lempar pertanyaan rahasia ke B. B menjawab ke publik, lalu duel Suit (atau
+                tantang pemain lain!) untuk menentukan pertanyaannya disebar atau tetap rahasia.
+              </p>
+              <Link
+                href="/host?game=GAME_ANJING"
+                className="pixel-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-400 bg-red-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-danger-red hover:bg-red-500"
+              >
+                <Flame className="h-4 w-4 text-orange-300" />
+                HOST GAME ANJING
+              </Link>
             </div>
-            <p className="text-xs text-white/75 sm:text-sm">
-              Pemain A lempar pertanyaan rahasia ke B. B menjawab ke publik, lalu duel Suit (atau
-              tantang pemain lain!) untuk menentukan pertanyaannya disebar atau tetap rahasia.
-            </p>
-            <Link
-              href="/host?game=GAME_ANJING"
-              className="pixel-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-arcade-blue bg-arcade-blue/20 px-4 py-2.5 text-xs font-extrabold text-arcade-blue hover:bg-arcade-blue hover:text-arcade-bg"
-            >
-              <Flame className="h-4 w-4" />
-              HOST GAME ANJING
-            </Link>
           </div>
         </div>
 

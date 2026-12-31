@@ -84,8 +84,11 @@ function LobbyPageContent() {
     };
   }, [roomCode, router]);
 
+  const isDanger = state?.gameType === 'GAME_ANJING';
+
   return (
-    <main className="mx-auto min-h-[100dvh] max-w-4xl px-3 py-4 sm:px-4 sm:py-8">
+    <div className={isDanger ? 'danger-grid-bg min-h-[100dvh]' : 'min-h-[100dvh]'}>
+      <main className="mx-auto max-w-4xl px-3 py-4 sm:px-4 sm:py-8">
       <div className="mb-3 flex items-center justify-between">
         <Link
           href="/join"
@@ -116,8 +119,14 @@ function LobbyPageContent() {
                     {myName}
                   </div>
                 </div>
-                <span className="rounded-lg border border-arcade-blue/40 bg-arcade-bg px-2.5 py-1 font-arcade text-xs text-arcade-blue md:mt-2 md:inline-block">
-                  {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
+                <span
+                  className={`rounded-lg border px-2.5 py-1 font-arcade text-xs md:mt-2 md:inline-block ${
+                    isDanger
+                      ? 'border-red-500/60 bg-danger-bg text-red-400'
+                      : 'border-arcade-blue/40 bg-arcade-bg text-arcade-blue'
+                  }`}
+                >
+                  {isDanger ? 'GAME ANJING' : 'SI PALING'}
                 </span>
               </div>
               <p className="mt-2 text-xs text-white/70">
@@ -189,6 +198,7 @@ function LobbyPageContent() {
         </div>
       </div>
     </main>
+    </div>
   );
 }
 

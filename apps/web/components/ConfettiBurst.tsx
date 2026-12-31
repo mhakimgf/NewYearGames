@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 interface ConfettiBurstProps {
   trigger: string | number | null | undefined;
+  theme?: 'arcade' | 'danger';
 }
 
 interface Particle {
@@ -18,9 +19,10 @@ interface Particle {
   alpha: number;
 }
 
-const COLORS = ['#FFE66D', '#A78BFA', '#38BDF8', '#34D399', '#FB7185'];
+const ARCADE_COLORS = ['#FFE66D', '#A78BFA', '#38BDF8', '#34D399', '#FB7185'];
+const DANGER_COLORS = ['#EF4444', '#DC2626', '#FB923C', '#FCA5A5', '#FFFFFF'];
 
-export function ConfettiBurst({ trigger }: ConfettiBurstProps) {
+export function ConfettiBurst({ trigger, theme = 'arcade' }: ConfettiBurstProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastTriggerRef = useRef<string | number | null | undefined>(null);
 
@@ -36,13 +38,15 @@ export function ConfettiBurst({ trigger }: ConfettiBurstProps) {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
+    const palette = theme === 'danger' ? DANGER_COLORS : ARCADE_COLORS;
+
     const particles: Particle[] = Array.from({ length: 90 }, () => ({
       x: canvas.width * (0.2 + Math.random() * 0.6),
       y: canvas.height * 0.25 + (Math.random() - 0.5) * 60,
       vx: (Math.random() - 0.5) * 12,
       vy: -Math.random() * 10 - 3,
       size: 6 + Math.random() * 7,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      color: palette[Math.floor(Math.random() * palette.length)],
       rotation: Math.random() * Math.PI * 2,
       vr: (Math.random() - 0.5) * 0.25,
       alpha: 1,
@@ -87,7 +91,7 @@ export function ConfettiBurst({ trigger }: ConfettiBurstProps) {
       cancelAnimationFrame(rafId);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [trigger]);
+  }, [trigger, theme]);
 
   return (
     <canvas

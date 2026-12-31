@@ -263,7 +263,7 @@ function HostDashboardContent() {
               type="button"
               disabled={authLoading}
               onClick={() => void handleCreateRoom('GAME_ANJING')}
-              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-blue bg-arcade-blue py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-blue hover:bg-sky-300 disabled:opacity-50"
+              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               {authLoading ? 'Membuat...' : 'ROOM GAME ANJING'}
@@ -305,20 +305,24 @@ function HostDashboardContent() {
   }
 
   const activeRound = state.activeRound;
+  const isDanger = state.gameType === 'GAME_ANJING';
   const isVoting = activeRound?.status === 'VOTING';
   const isClosed = activeRound?.status === 'CLOSED';
   const isRevealed = activeRound?.status === 'REVEALED';
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-4 py-6">
-      <header className="pixel-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4">
+    <div className={isDanger ? 'danger-grid-bg min-h-screen' : 'min-h-screen'}>
+    <main className="mx-auto max-w-7xl px-4 py-6">
+      <header className={`${isDanger ? 'danger-card' : 'pixel-card'} mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4`}>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-arcade text-base text-arcade-yellow">HOST</span>
-          <span className="rounded-lg border border-arcade-yellow/50 bg-arcade-bg px-3 py-1 font-arcade text-sm text-arcade-yellow">
+          <span className={`font-arcade text-base ${isDanger ? 'text-red-400' : 'text-arcade-yellow'}`}>
+            HOST
+          </span>
+          <span className={`rounded-lg border px-3 py-1 font-arcade text-sm ${isDanger ? 'border-red-500/60 bg-danger-bg text-red-400' : 'border-arcade-yellow/50 bg-arcade-bg text-arcade-yellow'}`}>
             {state.code}
           </span>
-          <span className="rounded-full bg-arcade-bg px-3 py-1 text-xs font-bold text-arcade-blue">
-            {state.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'} | {state.status}
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${isDanger ? 'bg-danger-bg text-orange-300' : 'bg-arcade-bg text-arcade-blue'}`}>
+            {isDanger ? 'GAME ANJING' : 'SI PALING'} | {state.status}
           </span>
           <BgmControl defaultEnabled={false} />
           <ConnectionBadge connected={connected} />
@@ -399,7 +403,7 @@ function HostDashboardContent() {
                     }
                     className={`rounded-xl border py-2 text-xs font-extrabold ${
                       state.gameType === 'GAME_ANJING'
-                        ? 'border-arcade-blue bg-arcade-blue/20 text-arcade-blue'
+                        ? 'border-red-400 bg-red-600/30 text-red-300 shadow-danger-red'
                         : 'border-white/15 bg-arcade-bg text-white/60 hover:text-white'
                     }`}
                   >
@@ -920,6 +924,7 @@ function HostDashboardContent() {
         </div>
       </div>
     </main>
+    </div>
   );
 }
 

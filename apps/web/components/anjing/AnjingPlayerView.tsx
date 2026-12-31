@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Eye,
@@ -110,12 +111,15 @@ export function AnjingPlayerView({
 
   if (!round) {
     return (
-      <section className="pixel-card rounded-3xl p-7 text-center sm:p-8">
-        <Swords className="mx-auto h-10 w-10 text-arcade-blue animate-pulse" />
-        <h1 className="mt-3 font-arcade text-base text-arcade-yellow">GAME ANJING</h1>
-        <p className="mt-2 text-sm text-white/75">
-          Menunggu host memulai ronde pertama...
-        </p>
+      <section className="danger-card overflow-hidden rounded-3xl">
+        <div className="danger-stripe h-2 w-full" />
+        <div className="p-7 text-center sm:p-8">
+          <AlertTriangle className="mx-auto h-10 w-10 text-red-500 animate-pulse" />
+          <h1 className="mt-3 font-arcade text-base text-red-400">GAME ANJING</h1>
+          <p className="mt-2 text-sm text-red-100/75">
+            Mode berbahaya aktif. Menunggu host memulai ronde pertama...
+          </p>
+        </div>
       </section>
     );
   }
@@ -138,14 +142,19 @@ export function AnjingPlayerView({
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <ConfettiBurst trigger={round.status === 'ENDED_REVEALED' ? `anjing_${round.id}` : null} />
+      <ConfettiBurst
+        trigger={round.status === 'ENDED_REVEALED' ? `anjing_${round.id}` : null}
+        theme="danger"
+      />
 
-      <section className="pixel-card rounded-2xl px-4 py-3 sm:rounded-3xl sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-arcade-blue/50 bg-arcade-bg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-arcade-blue sm:px-3 sm:text-xs">
+      <section className="danger-card overflow-hidden rounded-2xl sm:rounded-3xl">
+        <div className="danger-stripe h-1.5 w-full" />
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-4">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/60 bg-danger-bg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-red-400 sm:px-3 sm:text-xs">
+            <Flame className="h-3 w-3 text-orange-400" />
             Game Anjing | Ronde {round.roundNumber}
           </span>
-          <span className="text-xs font-semibold text-arcade-yellow">
+          <span className="text-xs font-semibold text-orange-300">
             {round.askerName}
             {round.answererName ? ` -> ${round.answererName}` : ''}
           </span>
@@ -153,7 +162,7 @@ export function AnjingPlayerView({
       </section>
 
       {error && (
-        <div className="rounded-xl border border-rose-400/60 bg-rose-500/15 p-3 text-sm text-rose-200">
+        <div className="rounded-xl border border-red-400 bg-red-950/80 p-3 text-sm font-medium text-red-200">
           {error}
         </div>
       )}
@@ -161,13 +170,14 @@ export function AnjingPlayerView({
       {/* PHASE 1: WRITING_QUESTION */}
       {round.status === 'WRITING_QUESTION' && isAsker && (
         <>
-          <section className="pixel-card space-y-3.5 rounded-3xl p-4 sm:p-5">
+          <section className="danger-card space-y-3.5 rounded-3xl p-4 sm:p-5">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-arcade-yellow">
-                Giliran Kamu Membuat Pertanyaan!
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-400">
+                <AlertTriangle className="h-3.5 w-3.5 text-orange-400" />
+                Giliran Kamu Buat Pertanyaan Berbahaya!
               </div>
-              <p className="mt-1 text-xs text-white/75">
-                Tulis pertanyaan rahasia yang jawabannya mengarah ke 1 orang, lalu pilih penjawab.
+              <p className="mt-1 text-xs text-red-100/75">
+                Tulis pertanyaan rahasia yang jawabannya mengarah ke 1 orang, lalu tunjuk penjawab.
               </p>
             </div>
 
@@ -177,15 +187,15 @@ export function AnjingPlayerView({
               rows={3}
               maxLength={240}
               placeholder="Contoh: Orang paling bau di sini..."
-              className="w-full rounded-2xl border-2 border-arcade-purple/50 bg-arcade-bg p-3 text-base text-white placeholder:text-white/40 focus:border-arcade-yellow focus:outline-none"
+              className="w-full rounded-2xl border-2 border-red-500/50 bg-danger-bg p-3 text-base text-white placeholder:text-red-200/35 focus:border-red-400 focus:outline-none"
             />
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-                <span className="font-bold uppercase tracking-wider text-arcade-blue">
-                  Pilih Penjawab (Pemain B)
+                <span className="font-bold uppercase tracking-wider text-orange-300">
+                  Pilih Target Penjawab (Pemain B)
                 </span>
-                <span className="text-white/60">Min bertanya: {anjing.minAskCount}x</span>
+                <span className="text-red-200/65">Min bertanya: {anjing.minAskCount}x</span>
               </div>
 
               <div className="relative">
@@ -194,13 +204,13 @@ export function AnjingPlayerView({
                   value={playerSearch}
                   onChange={(e) => setPlayerSearch(e.target.value)}
                   placeholder="Cari nama penjawab..."
-                  className="w-full rounded-xl border border-arcade-purple/40 bg-arcade-bg py-2.5 pl-3.5 pr-9 text-base text-white placeholder:text-white/40 focus:border-arcade-blue focus:outline-none"
+                  className="w-full rounded-xl border border-red-500/40 bg-danger-bg py-2.5 pl-3.5 pr-9 text-base text-white placeholder:text-red-200/35 focus:border-red-400 focus:outline-none"
                 />
                 {playerSearch && (
                   <button
                     type="button"
                     onClick={() => setPlayerSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/60"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-200/70"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -221,19 +231,19 @@ export function AnjingPlayerView({
                         onClick={() => setSelectedAnswererId(p.id)}
                         className={`pixel-btn relative flex min-h-[54px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center ${
                           selected
-                            ? 'border-arcade-yellow bg-arcade-yellow/25 text-arcade-yellow shadow-neon-yellow'
+                            ? 'border-red-400 bg-red-600/35 text-white shadow-danger-red'
                             : isLeast
-                            ? 'border-emerald-400/50 bg-emerald-500/10 text-white hover:border-arcade-blue'
-                            : 'border-arcade-purple/40 bg-arcade-bg/85 text-white hover:border-arcade-blue'
+                            ? 'border-orange-400/60 bg-orange-500/15 text-orange-100 hover:border-red-400'
+                            : 'border-red-500/35 bg-danger-bg/90 text-white hover:border-red-400'
                         }`}
                       >
                         {selected && (
-                          <span className="absolute right-1 top-1 rounded-full bg-arcade-yellow p-0.5 text-arcade-bg">
+                          <span className="absolute right-1 top-1 rounded-full bg-red-500 p-0.5 text-white">
                             <Check className="h-2.5 w-2.5 stroke-[3]" />
                           </span>
                         )}
                         <span className="w-full truncate text-sm font-bold">{p.name}</span>
-                        <span className="mt-0.5 text-[10px] text-white/70">
+                        <span className="mt-0.5 text-[10px] text-red-200/75">
                           {isLeast ? `Sedikit (${count}x)` : `${count}x`}
                         </span>
                       </button>
@@ -243,7 +253,7 @@ export function AnjingPlayerView({
             </div>
           </section>
 
-          <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
+          <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-red-500/40 bg-danger-bg/95 px-3 pt-2.5 backdrop-blur">
             <div className="mx-auto max-w-2xl">
               <button
                 type="button"
@@ -256,7 +266,7 @@ export function AnjingPlayerView({
                   });
                   if (ok) playVoteConfirm();
                 }}
-                className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow disabled:opacity-45"
+                className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
                 KIRIM PERTANYAAN RAHASIA
@@ -267,13 +277,13 @@ export function AnjingPlayerView({
       )}
 
       {round.status === 'WRITING_QUESTION' && !isAsker && (
-        <section className="pixel-card rounded-3xl p-7 text-center">
-          <Lock className="mx-auto h-10 w-10 text-arcade-purple animate-pulse" />
-          <h2 className="mt-3 font-arcade text-sm text-arcade-yellow">
-            {round.askerName.toUpperCase()} SEDANG MENULIS...
+        <section className="danger-card rounded-3xl p-7 text-center">
+          <Lock className="mx-auto h-10 w-10 text-red-500 animate-pulse" />
+          <h2 className="mt-3 font-arcade text-sm text-red-400">
+            {round.askerName.toUpperCase()} SEDANG MERACIK SOAL...
           </h2>
-          <p className="mt-2 text-sm text-white/75">
-            Tunggu {round.askerName} membuat pertanyaan rahasia dan menunjuk penjawab!
+          <p className="mt-2 text-sm text-red-100/75">
+            Hati-hati! {round.askerName} sedang menulis pertanyaan rahasia dan memilih targetnya!
           </p>
         </section>
       )}
@@ -281,19 +291,22 @@ export function AnjingPlayerView({
       {/* PHASE 2: WAITING_ANSWER */}
       {round.status === 'WAITING_ANSWER' && isAnswerer && (
         <>
-          <section className="pixel-card space-y-3.5 rounded-3xl p-4 sm:p-5">
-            <div className="rounded-2xl border-2 border-arcade-yellow bg-arcade-bg/90 p-3.5 shadow-neon-yellow sm:p-4">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-arcade-yellow">
-                <Lock className="h-3.5 w-3.5 shrink-0" />
-                Pertanyaan Rahasia Dari {round.askerName}
-              </div>
-              <div className="mt-1.5 text-lg font-extrabold leading-snug text-white sm:text-xl">
-                {secretQuestion ?? 'Memuat pertanyaan...'}
+          <section className="danger-card space-y-3.5 rounded-3xl p-4 sm:p-5">
+            <div className="overflow-hidden rounded-2xl border-2 border-red-500 bg-danger-bg/95 shadow-danger-red">
+              <div className="danger-stripe h-1.5 w-full" />
+              <div className="p-3.5 sm:p-4">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-400">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  Pertanyaan Rahasia Dari {round.askerName}
+                </div>
+                <div className="mt-1.5 text-lg font-extrabold leading-snug text-white sm:text-xl">
+                  {secretQuestion ?? 'Memuat pertanyaan...'}
+                </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-arcade-blue">
+              <div className="text-xs font-bold uppercase tracking-wider text-orange-300">
                 Pilih 1 Orang Sebagai Jawabanmu
               </div>
               <div className="relative">
@@ -302,13 +315,13 @@ export function AnjingPlayerView({
                   value={playerSearch}
                   onChange={(e) => setPlayerSearch(e.target.value)}
                   placeholder="Cari nama jawaban..."
-                  className="w-full rounded-xl border border-arcade-purple/40 bg-arcade-bg py-2.5 pl-3.5 pr-9 text-base text-white placeholder:text-white/40 focus:border-arcade-blue focus:outline-none"
+                  className="w-full rounded-xl border border-red-500/40 bg-danger-bg py-2.5 pl-3.5 pr-9 text-base text-white placeholder:text-red-200/35 focus:border-red-400 focus:outline-none"
                 />
                 {playerSearch && (
                   <button
                     type="button"
                     onClick={() => setPlayerSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/60"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-200/70"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -325,18 +338,18 @@ export function AnjingPlayerView({
                       onClick={() => setSelectedTargetId(p.id)}
                       className={`pixel-btn relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center ${
                         selected
-                          ? 'border-arcade-yellow bg-arcade-yellow/25 text-arcade-yellow shadow-neon-yellow'
-                          : 'border-arcade-purple/40 bg-arcade-bg/85 text-white hover:border-arcade-blue'
+                          ? 'border-red-400 bg-red-600/35 text-white shadow-danger-red'
+                          : 'border-red-500/35 bg-danger-bg/90 text-white hover:border-red-400'
                       }`}
                     >
                       {selected && (
-                        <span className="absolute right-1 top-1 rounded-full bg-arcade-yellow p-0.5 text-arcade-bg">
+                        <span className="absolute right-1 top-1 rounded-full bg-red-500 p-0.5 text-white">
                           <Check className="h-2.5 w-2.5 stroke-[3]" />
                         </span>
                       )}
                       <span className="w-full truncate text-sm font-bold">{p.name}</span>
                       {p.id === playerId && (
-                        <span className="text-[10px] text-arcade-blue">(Kamu)</span>
+                        <span className="text-[10px] text-orange-300">(Kamu)</span>
                       )}
                     </button>
                   );
@@ -345,7 +358,7 @@ export function AnjingPlayerView({
             </div>
           </section>
 
-          <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
+          <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-red-500/40 bg-danger-bg/95 px-3 pt-2.5 backdrop-blur">
             <div className="mx-auto max-w-2xl">
               <button
                 type="button"
@@ -357,7 +370,7 @@ export function AnjingPlayerView({
                   });
                   if (ok) playVoteConfirm();
                 }}
-                className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow disabled:opacity-45"
+                className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
                 KIRIM JAWABAN KE PUBLIK
@@ -368,18 +381,19 @@ export function AnjingPlayerView({
       )}
 
       {round.status === 'WAITING_ANSWER' && !isAnswerer && (
-        <section className="pixel-card space-y-3 rounded-3xl p-6 text-center">
-          <Lock className="mx-auto h-10 w-10 text-arcade-blue animate-pulse" />
-          <h2 className="font-arcade text-sm text-arcade-yellow">
+        <section className="danger-card space-y-3 rounded-3xl p-6 text-center">
+          <Lock className="mx-auto h-10 w-10 text-orange-400 animate-pulse" />
+          <h2 className="font-arcade text-sm text-red-400">
             {round.answererName?.toUpperCase()} SEDANG MENJAWAB
           </h2>
           {isAsker && secretQuestion ? (
-            <div className="rounded-xl border border-arcade-purple/40 bg-arcade-bg/80 p-3 text-sm text-white/85">
-              Pertanyaan rahasiamu: <span className="font-bold text-arcade-yellow">{secretQuestion}</span>
+            <div className="rounded-xl border border-red-500/40 bg-danger-bg/90 p-3 text-sm text-red-100">
+              Pertanyaan rahasiamu:{' '}
+              <span className="font-bold text-orange-300">{secretQuestion}</span>
             </div>
           ) : (
-            <p className="text-sm text-white/75">
-              Pertanyaan rahasia sudah dikirim ke {round.answererName}. Tunggu jawabannya muncul!
+            <p className="text-sm text-red-100/75">
+              Pertanyaan rahasia sudah masuk ke {round.answererName}. Siap-siap dengar namanya!
             </p>
           )}
         </section>
@@ -388,84 +402,87 @@ export function AnjingPlayerView({
       {/* PHASE 3: CHALLENGE_OPEN */}
       {round.status === 'CHALLENGE_OPEN' && (
         <>
-          <section className="pixel-card space-y-4 rounded-3xl p-5 text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-arcade-blue">
-              Jawaban {round.answererName} Adalah...
-            </div>
-            <div className="animate-arcade-pop rounded-2xl border-2 border-arcade-yellow bg-arcade-bg/90 px-3 py-4 font-arcade text-2xl text-arcade-yellow shadow-neon-yellow">
-              {round.answerTargetPlayerName}
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-arcade-bg px-3 py-1 text-xs text-white/75">
-              <Lock className="h-3.5 w-3.5 text-arcade-purple" />
-              Pertanyaan masih RAHASIA! Ayo tentukan duel Suit!
-            </div>
+          <section className="danger-card overflow-hidden rounded-3xl text-center">
+            <div className="danger-stripe h-2 w-full" />
+            <div className="space-y-4 p-5">
+              <div className="text-xs font-bold uppercase tracking-widest text-orange-300">
+                Jawaban {round.answererName} Adalah...
+              </div>
+              <div className="animate-arcade-pop animate-danger-glow rounded-2xl border-2 border-red-500 bg-danger-bg px-3 py-4 font-arcade text-2xl text-red-400">
+                {round.answerTargetPlayerName}
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-red-500/35 bg-danger-bg px-3 py-1 text-xs text-red-200/85">
+                <Lock className="h-3.5 w-3.5 text-red-400" />
+                Pertanyaan masih RAHASIA! Duel Suit menentukan nasibnya!
+              </div>
 
-            {isAsker && (
-              <div className="space-y-3 border-t border-arcade-purple/30 pt-4 text-left">
-                <div className="text-xs font-bold uppercase tracking-wider text-arcade-yellow">
-                  Pilih Lawan Suit Untuk {round.answererName}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void runAction(SOCKET_EVENTS.ANJING_DECIDE_CHALLENGER, {
-                      roundId: round.id,
-                      challengerPlayerId: null,
-                    })
-                  }
-                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg"
-                >
-                  <Swords className="h-4 w-4" />
-                  SUIT LANGSUNG (SAYA VS {round.answererName?.toUpperCase()})
-                </button>
-
-                {pendingChallenges.length > 0 ? (
-                  <div className="space-y-2">
-                    <div className="text-xs text-white/70">Pemain lain yang menantang B:</div>
-                    {pendingChallenges.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void runAction(SOCKET_EVENTS.ANJING_DECIDE_CHALLENGER, {
-                            roundId: round.id,
-                            challengerPlayerId: c.requesterPlayerId,
-                          })
-                        }
-                        className="pixel-btn flex w-full items-center justify-between rounded-xl border border-arcade-blue bg-arcade-blue/20 px-4 py-3 text-sm font-bold text-arcade-blue hover:bg-arcade-blue hover:text-arcade-bg"
-                      >
-                        <span>Setujui Tantangan {c.requesterName}</span>
-                        <UserCheck className="h-4 w-4" />
-                      </button>
-                    ))}
+              {isAsker && (
+                <div className="space-y-3 border-t border-red-500/30 pt-4 text-left">
+                  <div className="text-xs font-bold uppercase tracking-wider text-red-400">
+                    Pilih Lawan Suit Untuk {round.answererName}
                   </div>
-                ) : (
-                  <p className="text-xs text-white/60">
-                    Belum ada pemain lain yang menantang. Kamu bisa langsung Suit atau tunggu sebentar.
-                  </p>
-                )}
-              </div>
-            )}
 
-            {isAnswerer && (
-              <div className="rounded-xl border border-arcade-purple/40 bg-arcade-bg/80 p-4 text-sm text-white/80">
-                Bersiap Suit! Menunggu {round.askerName} menentukan lawan Suit.
-              </div>
-            )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(SOCKET_EVENTS.ANJING_DECIDE_CHALLENGER, {
+                        roundId: round.id,
+                        challengerPlayerId: null,
+                      })
+                    }
+                    className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500"
+                  >
+                    <Swords className="h-4 w-4" />
+                    SUIT LANGSUNG (SAYA VS {round.answererName?.toUpperCase()})
+                  </button>
 
-            {!isAsker && !isAnswerer && myPendingChallenge && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" />
-                Tantangan terkirim! Menunggu persetujuan {round.askerName}...
-              </div>
-            )}
+                  {pendingChallenges.length > 0 ? (
+                    <div className="space-y-2">
+                      <div className="text-xs text-red-200/75">Pemain lain yang menantang B:</div>
+                      {pendingChallenges.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void runAction(SOCKET_EVENTS.ANJING_DECIDE_CHALLENGER, {
+                              roundId: round.id,
+                              challengerPlayerId: c.requesterPlayerId,
+                            })
+                          }
+                          className="pixel-btn flex w-full items-center justify-between rounded-xl border border-orange-400 bg-orange-500/20 px-4 py-3 text-sm font-bold text-orange-200 hover:bg-orange-500 hover:text-danger-bg"
+                        >
+                          <span>Setujui Tantangan {c.requesterName}</span>
+                          <UserCheck className="h-4 w-4" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-red-200/60">
+                      Belum ada penantang lain. Kamu bisa langsung Suit atau tunggu sebentar.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {isAnswerer && (
+                <div className="rounded-xl border border-red-500/40 bg-danger-bg/90 p-4 text-sm text-red-100/85">
+                  Bersiap Suit! Menunggu {round.askerName} menentukan siapa lawanmu.
+                </div>
+              )}
+
+              {!isAsker && !isAnswerer && myPendingChallenge && (
+                <div className="inline-flex items-center gap-2 rounded-xl border border-orange-400/60 bg-orange-500/15 px-4 py-3 text-sm font-bold text-orange-200">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Tantangan terkirim! Menunggu persetujuan {round.askerName}...
+                </div>
+              )}
+            </div>
           </section>
 
           {!isAsker && !isAnswerer && !myPendingChallenge && (
-            <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
+            <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-red-500/40 bg-danger-bg/95 px-3 pt-2.5 backdrop-blur">
               <div className="mx-auto max-w-2xl">
                 <button
                   type="button"
@@ -476,9 +493,9 @@ export function AnjingPlayerView({
                     });
                     if (ok) playVoteConfirm();
                   }}
-                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-blue bg-arcade-blue py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-blue"
+                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500"
                 >
-                  <Flame className="h-5 w-5" />
+                  <Flame className="h-5 w-5 text-orange-300" />
                   TANTANG {round.answererName?.toUpperCase()} SUIT!
                 </button>
               </div>
@@ -489,128 +506,136 @@ export function AnjingPlayerView({
 
       {/* PHASE 4: SUIT_DUEL */}
       {round.status === 'SUIT_DUEL' && (
-        <section className="pixel-card space-y-4 rounded-3xl p-4 text-center sm:p-5">
-          <div className="text-xs font-bold uppercase tracking-widest text-arcade-blue">
-            Duel Suit (Percobaan #{round.suitAttempt})
-          </div>
-          <div className="font-arcade text-sm text-arcade-yellow sm:text-lg">
-            {round.challengerName} VS {round.answererName}
-          </div>
-          <div className="text-sm text-white/80">
-            Jawaban B:{' '}
-            <span className="font-bold text-arcade-yellow">{round.answerTargetPlayerName}</span>
-          </div>
-
-          {round.lastSuitOutcome === 'DRAW' && (
-            <div className="rounded-xl border border-amber-400/60 bg-amber-500/15 p-3 text-xs font-bold text-amber-200">
-              SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Pilih ulang!
+        <section className="danger-card overflow-hidden rounded-3xl text-center">
+          <div className="danger-stripe h-2 w-full" />
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="text-xs font-bold uppercase tracking-widest text-orange-300">
+              Duel Suit Berbahaya (Percobaan #{round.suitAttempt})
             </div>
-          )}
+            <div className="font-arcade text-sm text-red-400 sm:text-lg">
+              {round.challengerName} VS {round.answererName}
+            </div>
+            <div className="text-sm text-red-100/80">
+              Jawaban B:{' '}
+              <span className="font-bold text-orange-300">{round.answerTargetPlayerName}</span>
+            </div>
 
-          {isChallenger || isAnswerer ? (
-            myCurrentSuit ? (
-              <div className="rounded-2xl border border-emerald-400/60 bg-emerald-500/15 p-5">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400" />
-                <div className="mt-2 font-arcade text-sm text-emerald-300">
-                  PILIHAN TERKUNCI: {myCurrentSuit}
+            {round.lastSuitOutcome === 'DRAW' && (
+              <div className="rounded-xl border border-orange-400/70 bg-orange-500/20 p-3 text-xs font-bold text-orange-200">
+                SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Pilih ulang!
+              </div>
+            )}
+
+            {isChallenger || isAnswerer ? (
+              myCurrentSuit ? (
+                <div className="rounded-2xl border border-red-400/60 bg-danger-bg/90 p-5">
+                  <CheckCircle2 className="mx-auto h-8 w-8 text-orange-400" />
+                  <div className="mt-2 font-arcade text-sm text-orange-300">
+                    PILIHAN TERKUNCI: {myCurrentSuit}
+                  </div>
+                  <p className="mt-1 text-xs text-red-100/75">Menunggu lawan mengunci pilihan...</p>
                 </div>
-                <p className="mt-1 text-xs text-white/75">Menunggu lawan mengunci pilihan...</p>
-              </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2.5 pt-2">
+                  {SUIT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const ok = await runAction(SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+                          roundId: round.id,
+                          choice: opt.value,
+                        });
+                        if (ok) {
+                          setLocalSuitChoice(opt.value);
+                          playVoteConfirm();
+                        }
+                      }}
+                      className="pixel-btn flex min-h-[108px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-red-500/75 bg-danger-bg py-4 text-white shadow-danger-red hover:border-red-300 hover:bg-red-600"
+                    >
+                      <span className="text-4xl">{opt.emoji}</span>
+                      <span className="text-xs font-extrabold tracking-wide">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )
             ) : (
-              <div className="grid grid-cols-3 gap-2.5 pt-2">
-                {SUIT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      const ok = await runAction(SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
-                        roundId: round.id,
-                        choice: opt.value,
-                      });
-                      if (ok) {
-                        setLocalSuitChoice(opt.value);
-                        playVoteConfirm();
-                      }
-                    }}
-                    className="pixel-btn flex min-h-[108px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-bg py-4 text-white hover:bg-arcade-yellow hover:text-arcade-bg"
-                  >
-                    <span className="text-4xl">{opt.emoji}</span>
-                    <span className="text-xs font-extrabold tracking-wide">{opt.label}</span>
-                  </button>
-                ))}
+              <div className="rounded-xl border border-red-500/40 bg-danger-bg/90 p-4 text-sm text-red-100/85">
+                {round.challengerName}: {round.challengerPicked ? 'Sudah Pilih' : 'Memilih...'} |{' '}
+                {round.answererName}: {round.answererPicked ? 'Sudah Pilih' : 'Memilih...'}
               </div>
-            )
-          ) : (
-            <div className="rounded-xl border border-arcade-purple/40 bg-arcade-bg/80 p-4 text-sm text-white/80">
-              {round.challengerName}: {round.challengerPicked ? 'Sudah Pilih' : 'Memilih...'} |{' '}
-              {round.answererName}: {round.answererPicked ? 'Sudah Pilih' : 'Memilih...'}
-            </div>
-          )}
+            )}
+          </div>
         </section>
       )}
 
       {/* PHASE 5: ENDED_SECRET / ENDED_REVEALED */}
       {(round.status === 'ENDED_SECRET' || round.status === 'ENDED_REVEALED') && (
         <>
-          <section className="pixel-card animate-arcade-pop space-y-4 rounded-3xl p-5 text-center sm:p-6">
-            <div className="text-xs font-bold uppercase tracking-wider text-white/70">
-              Hasil Suit: {round.challengerName} ({round.lastChallengerChoice}) vs{' '}
-              {round.answererName} ({round.lastAnswererChoice})
-            </div>
-
-            {round.status === 'ENDED_SECRET' ? (
-              <>
-                <Shield className="mx-auto h-12 w-12 text-emerald-400" />
-                <div className="font-arcade text-base text-emerald-300 sm:text-lg">
-                  {round.answererName?.toUpperCase()} MENANG!
-                </div>
-                <p className="text-sm text-white/80">
-                  Pertanyaan tetap <span className="font-bold text-arcade-yellow">RAHASIA</span> dan
-                  tidak disebar! Yang diketahui semua orang hanyalah jawaban B:{' '}
-                  <span className="font-bold text-arcade-blue">{round.answerTargetPlayerName}</span>.
-                </p>
-              </>
-            ) : (
-              <>
-                <Eye className="mx-auto h-12 w-12 text-arcade-yellow" />
-                <div className="font-arcade text-base text-arcade-yellow sm:text-lg">
-                  {round.challengerName?.toUpperCase()} MENANG! PERTANYAAN DISEBAR!
-                </div>
-                <div className="rounded-2xl border-2 border-arcade-yellow bg-arcade-bg/90 p-4 shadow-neon-yellow">
-                  <div className="text-xs font-bold uppercase text-arcade-blue">Pertanyaannya:</div>
-                  <div className="mt-1 text-lg font-extrabold text-white sm:text-xl">
-                    &ldquo;{round.revealedQuestionText}&rdquo;
-                  </div>
-                  <div className="mt-2 text-sm text-arcade-yellow">
-                    Jawaban {round.answererName}: {round.answerTargetPlayerName}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="rounded-xl border border-arcade-purple/40 bg-arcade-bg/75 p-3 text-xs text-white/80">
-              <div>
-                Ronde berikutnya:{' '}
-                <span className="font-bold text-arcade-yellow">{anjing.nextAskerName}</span> akan
-                menjadi Pembuat Pertanyaan!
+          <section className="danger-card animate-arcade-pop overflow-hidden rounded-3xl text-center">
+            {round.status === 'ENDED_REVEALED' && <div className="danger-stripe h-2 w-full" />}
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="text-xs font-bold uppercase tracking-wider text-red-200/75">
+                Hasil Suit: {round.challengerName} ({round.lastChallengerChoice}) vs{' '}
+                {round.answererName} ({round.lastAnswererChoice})
               </div>
-              <div className="mt-1 text-white/60">
-                Paling sedikit buat pertanyaan ({anjing.minAskCount}x):{' '}
-                {leastAskerNames.slice(0, 6).join(', ')}
-                {leastAskerNames.length > 6 ? ` (+${leastAskerNames.length - 6} lainnya)` : ''}
+
+              {round.status === 'ENDED_SECRET' ? (
+                <>
+                  <Shield className="mx-auto h-12 w-12 text-emerald-400" />
+                  <div className="font-arcade text-base text-emerald-300 sm:text-lg">
+                    {round.answererName?.toUpperCase()} SELAMAT!
+                  </div>
+                  <p className="text-sm text-red-100/85">
+                    Pertanyaan tetap <span className="font-bold text-orange-300">RAHASIA</span> dan
+                    tidak disebar! Publik hanya tahu jawaban B:{' '}
+                    <span className="font-bold text-white">{round.answerTargetPlayerName}</span>.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Eye className="mx-auto h-12 w-12 text-red-400" />
+                  <div className="font-arcade text-base text-red-400 sm:text-lg">
+                    TERBONGKAR! {round.challengerName?.toUpperCase()} MENANG!
+                  </div>
+                  <div className="animate-danger-glow rounded-2xl border-2 border-red-500 bg-danger-bg p-4">
+                    <div className="text-xs font-bold uppercase text-orange-300">
+                      Pertanyaan Aslinya:
+                    </div>
+                    <div className="mt-1 text-lg font-extrabold text-white sm:text-xl">
+                      &ldquo;{round.revealedQuestionText}&rdquo;
+                    </div>
+                    <div className="mt-2 text-sm font-semibold text-red-300">
+                      Jawaban {round.answererName}: {round.answerTargetPlayerName}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="rounded-xl border border-red-500/35 bg-danger-bg/90 p-3 text-xs text-red-100/80">
+                <div>
+                  Ronde berikutnya:{' '}
+                  <span className="font-bold text-orange-300">{anjing.nextAskerName}</span> akan
+                  menjadi Pembuat Pertanyaan!
+                </div>
+                <div className="mt-1 text-red-200/60">
+                  Paling sedikit buat pertanyaan ({anjing.minAskCount}x):{' '}
+                  {leastAskerNames.slice(0, 6).join(', ')}
+                  {leastAskerNames.length > 6 ? ` (+${leastAskerNames.length - 6} lainnya)` : ''}
+                </div>
               </div>
             </div>
           </section>
 
           {anjing.nextAskerPlayerId === playerId && (
-            <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
+            <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-red-500/40 bg-danger-bg/95 px-3 pt-2.5 backdrop-blur">
               <div className="mx-auto max-w-2xl">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void runAction(SOCKET_EVENTS.ANJING_NEXT_ROUND, {})}
-                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow"
+                  className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-400 bg-red-600 py-3.5 text-sm font-extrabold text-white shadow-danger-red hover:bg-red-500"
                 >
                   <Play className="h-4 w-4" />
                   MULAI GILIRAN SAYA SEKARANG

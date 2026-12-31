@@ -152,6 +152,7 @@ function DisplayPageContent() {
   }
 
   const activeRound = state?.activeRound ?? null;
+  const isDanger = state?.gameType === 'GAME_ANJING';
   const confettiKey =
     state?.status === 'FINISHED'
       ? `awards_${state.completedRoundsCount}`
@@ -160,21 +161,41 @@ function DisplayPageContent() {
       : null;
 
   return (
+    <div className={isDanger ? 'danger-grid-bg min-h-screen' : 'min-h-screen'}>
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6">
       <ConfettiBurst trigger={confettiKey} />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="font-arcade text-xl text-arcade-yellow sm:text-2xl">
-            {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
+          <span
+            className={`font-arcade text-xl sm:text-2xl ${
+              isDanger ? 'text-red-400' : 'text-arcade-yellow'
+            }`}
+          >
+            {isDanger ? 'GAME ANJING' : 'SI PALING'}
           </span>
-          <span className="rounded-full border border-arcade-blue/50 bg-arcade-surface px-3 py-1 text-xs font-bold uppercase tracking-widest text-arcade-blue">
-            New Year Arcade 2027
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-widest ${
+              isDanger
+                ? 'border-red-500/60 bg-danger-surface text-red-300'
+                : 'border-arcade-blue/50 bg-arcade-surface text-arcade-blue'
+            }`}
+          >
+            {isDanger ? 'Danger Mode 2027' : 'New Year Arcade 2027'}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="rounded-xl border border-arcade-purple/50 bg-arcade-surface px-4 py-1.5 text-sm font-bold">
-            ROOM: <span className="font-arcade text-arcade-yellow">{activeCode}</span>
+          <div
+            className={`rounded-xl border px-4 py-1.5 text-sm font-bold ${
+              isDanger
+                ? 'border-red-500/50 bg-danger-surface'
+                : 'border-arcade-purple/50 bg-arcade-surface'
+            }`}
+          >
+            ROOM:{' '}
+            <span className={`font-arcade ${isDanger ? 'text-red-400' : 'text-arcade-yellow'}`}>
+              {activeCode}
+            </span>
           </div>
           <div className="inline-flex items-center gap-2 rounded-xl border border-arcade-blue/40 bg-arcade-surface px-3 py-1.5 text-sm font-bold text-arcade-blue">
             <Users className="h-4 w-4" />
@@ -395,6 +416,7 @@ function DisplayPageContent() {
         </section>
       )}
     </main>
+    </div>
   );
 }
 
