@@ -73,7 +73,11 @@ export function AnjingPlayerView({
   const [selectedAnswererId, setSelectedAnswererId] = useState<string | null>(null);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [playerSearch, setPlayerSearch] = useState('');
-  const [localSuitChoice, setLocalSuitChoice] = useState<SuitChoice | null>(null);
+  const [localSuitPick, setLocalSuitPick] = useState<{
+    roundId: string;
+    attempt: number;
+    choice: SuitChoice;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +93,7 @@ export function AnjingPlayerView({
 
   const attemptKey = round ? `${round.id}_${round.suitAttempt}` : '';
   useEffect(() => {
-    setLocalSuitChoice(null);
+    setLocalSuitPick(null);
   }, [attemptKey]);
 
   useEffect(() => {
@@ -208,6 +212,38 @@ export function AnjingPlayerView({
     return true;
   };
 
+  const handleSubmitSuit = async (
+    roundId: string,
+    submittedAttempt: number,
+    choice: SuitChoice
+  ) => {
+    if (!socket) return;
+    setBusy(true);
+    setError(null);
+    const res = await emitWithAck<RoomStateDTO>(socket, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId,
+      choice,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error ?? 'Gagal mengirim pilihan Suit');
+      return;
+    }
+    playSuitLock();
+    triggerHaptic(25);
+    const nextRound = res.data?.anjing?.activeRound;
+    if (
+      nextRound &&
+      nextRound.id === roundId &&
+      nextRound.status === 'SUIT_DUEL' &&
+      nextRound.suitAttempt === submittedAttempt
+    ) {
+      setLocalSuitPick({ roundId, attempt: submittedAttempt, choice });
+    } else {
+      setLocalSuitPick(null);
+    }
+  };
+
   if (!round) {
     return (
       <section className="danger-card overflow-hidden rounded-3xl">
@@ -233,7 +269,17 @@ export function AnjingPlayerView({
 
   const pendingChallenges = round.challenges.filter((c) => c.status === 'PENDING');
   const myPendingChallenge = pendingChallenges.some((c) => c.requesterPlayerId === playerId);
-  const myCurrentSuit = round.mySuitChoice ?? localSuitChoice;
+  const serverMyPicked =
+    (isChallenger && round.challengerPicked) ||
+    (isAnswerer && round.answererPicked) ||
+    Boolean(round.mySuitChoice);
+  const myLockedSuitChoice =
+    round.mySuitChoice ??
+    (localSuitPick &&
+    localSuitPick.roundId === round.id &&
+    localSuitPick.attempt === round.suitAttempt
+      ? localSuitPick.choice
+      : null);
 
   const leastAskerNames = anjing.askerStats
     .filter((s) => leastSet.has(s.playerId))
@@ -716,11 +762,11 @@ export function AnjingPlayerView({
             )}
 
             {isChallenger || isAnswerer ? (
-              myCurrentSuit ? (
+              serverMyPicked ? (
                 <div className="rounded-2xl border border-red-400/60 bg-danger-bg/90 p-5">
                   <CheckCircle2 className="mx-auto h-8 w-8 text-orange-400" />
                   <div className="mt-2 font-arcade text-sm text-orange-300">
-                    PILIHAN TERKUNCI: {myCurrentSuit}
+                    PILIHAN TERKUNCI{myLockedSuitChoice ? `: ${myLockedSuitChoice}` : ''}
                   </div>
                   <p className="mt-1 text-xs text-red-100/75">Menunggu lawan mengunci pilihan...</p>
                 </div>
@@ -731,17 +777,7 @@ export function AnjingPlayerView({
                       key={opt.value}
                       type="button"
                       disabled={busy}
-                      onClick={async () => {
-                        const ok = await runAction(SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
-                          roundId: round.id,
-                          choice: opt.value,
-                        });
-                        if (ok) {
-                          setLocalSuitChoice(opt.value);
-                          playSuitLock();
-                          triggerHaptic(25);
-                        }
-                      }}
+                      onClick={() => void handleSubmitSuit(round.id, round.suitAttempt, opt.value)}
                       className="pixel-btn flex min-h-[108px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-red-500/75 bg-danger-bg py-4 text-white shadow-danger-red hover:border-red-300 hover:bg-red-600"
                     >
                       <span className="text-4xl">{opt.emoji}</span>
