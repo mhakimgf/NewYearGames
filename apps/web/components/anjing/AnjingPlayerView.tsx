@@ -193,7 +193,9 @@ export function AnjingPlayerView({
 
   const filteredPlayers = useMemo(() => {
     const q = playerSearch.trim().toLowerCase();
-    return state.players
+    const joined = state.players.filter((p) => p.isClaimed);
+    const pool = joined.length > 0 ? joined : state.players;
+    return pool
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }))
       .filter((p) => !q || p.name.toLowerCase().includes(q));

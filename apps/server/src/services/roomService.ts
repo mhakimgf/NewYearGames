@@ -171,6 +171,7 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
   const connectedCount = players.filter((p) => p.isConnected).length;
   const claimedCount = players.filter((p) => p.isClaimed).length;
   const totalPlayers = players.length;
+  const activeTotalPlayers = claimedCount > 0 ? claimedCount : totalPlayers;
 
   const session = room.sessions[0] ?? null;
   const rounds = session?.rounds ?? [];
@@ -213,7 +214,7 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
       endsAt: latestDisplayRound.endsAt ? latestDisplayRound.endsAt.toISOString() : null,
       votedCount: latestDisplayRound.votes.length,
       connectedCount,
-      totalPlayers,
+      totalPlayers: activeTotalPlayers,
       result,
     };
   }

@@ -403,7 +403,11 @@ function GamePageContent() {
                   Pilih 1 Orang (Boleh Pilih Diri Sendiri)
                 </div>
                 <ParticipantGrid
-                  players={state.players}
+                  players={
+                    state.players.some((p) => p.isClaimed)
+                      ? state.players.filter((p) => p.isClaimed)
+                      : state.players
+                  }
                   selectedId={selectedTarget?.id ?? null}
                   onSelect={setSelectedTarget}
                   mode="vote"

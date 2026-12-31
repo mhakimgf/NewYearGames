@@ -47,7 +47,11 @@ export function buildAnjingState(
     (r) => r.status === 'ENDED_SECRET' || r.status === 'ENDED_REVEALED'
   ).length;
 
-  const { askerStats, leastAskerIds, minAskCount } = computeAskerStats(players, sortedDesc);
+  const joinedPlayers = players.filter((p) => p.isClaimed);
+  const { askerStats, leastAskerIds, minAskCount } = computeAskerStats(
+    joinedPlayers.length > 0 ? joinedPlayers : players,
+    sortedDesc
+  );
 
   const latestActive = sortedDesc.find((r) => r.status !== 'SKIPPED') ?? null;
 

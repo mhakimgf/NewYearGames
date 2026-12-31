@@ -192,38 +192,44 @@ function LobbyPageContent() {
             </div>
             <div className="inline-flex items-center gap-1.5 rounded-xl border border-arcade-blue/40 bg-arcade-bg px-3 py-1.5 text-xs font-bold text-arcade-blue sm:text-sm">
               <Users className="h-4 w-4" />
-              {state?.connectedCount ?? 0} / {state?.totalPlayers ?? 24} Online
+              {state?.connectedCount ?? 0} / {state?.claimedCount ?? 0} Online
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-2.5 md:grid-cols-4">
-            {(state?.players ?? []).map((p) => (
-              <div
-                key={p.id}
-                className={`flex items-center justify-between gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold sm:px-2.5 sm:py-2 sm:text-sm ${
-                  p.isConnected
-                    ? 'border-emerald-400/50 bg-emerald-500/15 text-white'
-                    : p.isClaimed
-                    ? 'border-amber-400/40 bg-amber-500/10 text-white/80'
-                    : 'border-white/10 bg-arcade-bg/60 text-white/45'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="xs" />
-                  <span className="truncate">{p.name}</span>
+          {(() => {
+            const joinedPlayers = (state?.players ?? []).filter((p) => p.isClaimed);
+            if (joinedPlayers.length === 0) {
+              return (
+                <div className="py-8 text-center text-sm text-white/70">
+                  Belum ada peserta yang join...
                 </div>
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5 ${
-                    p.isConnected
-                      ? 'bg-emerald-400'
-                      : p.isClaimed
-                      ? 'bg-amber-400'
-                      : 'bg-white/20'
-                  }`}
-                />
+              );
+            }
+            return (
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-2.5 md:grid-cols-4">
+                {joinedPlayers.map((p) => (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold sm:px-2.5 sm:py-2 sm:text-sm ${
+                      p.isConnected
+                        ? 'border-emerald-400/50 bg-emerald-500/15 text-white'
+                        : 'border-amber-400/40 bg-amber-500/10 text-white/80'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="xs" />
+                      <span className="truncate">{p.name}</span>
+                    </div>
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5 ${
+                        p.isConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                      }`}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
       </div>
     </main>

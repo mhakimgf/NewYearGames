@@ -296,10 +296,34 @@ async function main() {
     assert.equal(finishAck.data!.status, 'FINISHED');
     assert.equal(finishAck.data!.awards.length, 8, 'Expected 8 awards');
 
+    // Custom name join & case-insensitive duplicate guard
+    const customSock = await connectSocket(baseUrl);
+    const customJoin = await emitAck<{ playerToken: string; playerId: string; state: RoomStateDTO }>(
+      customSock,
+      SOCKET_EVENTS.ROOM_JOIN,
+      { role: 'player', roomCode: createdRoomCode, playerName: 'Budi Custom' }
+    );
+    assert.equal(customJoin.ok, true, 'Custom player name join must succeed');
+    const customEntry = customJoin.data!.state.players.find(
+      (p) => p.name === 'Budi Custom'
+    );
+    assert(customEntry && customEntry.isClaimed, 'Custom player must exist and be claimed');
+
+    const dupCustomSock = await connectSocket(baseUrl);
+    const dupCustomJoin = await emitAck(dupCustomSock, SOCKET_EVENTS.ROOM_JOIN, {
+      role: 'player',
+      roomCode: createdRoomCode,
+      playerName: 'budi custom',
+    });
+    assert.equal(dupCustomJoin.ok, false, 'Case-insensitive duplicate custom name must be rejected');
+
     // 7. Reset game -> returns to LOBBY
     const resetAck = await emitAck<RoomStateDTO>(hostSocket, SOCKET_EVENTS.HOST_RESET_GAME);
     assert.equal(resetAck.ok, true);
     assert.equal(resetAck.data!.status, 'LOBBY');
+
+    customSock.disconnect();
+    dupCustomSock.disconnect();
 
     hostSocket.disconnect();
     displaySocket.disconnect();

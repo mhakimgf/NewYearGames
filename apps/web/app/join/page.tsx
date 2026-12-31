@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Camera, LogIn, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronDown, ChevronUp, LogIn, RefreshCw, Trash2 } from 'lucide-react';
 import { SOCKET_EVENTS, type PlayerPublic, type RoomStateDTO } from '@sipaling/shared';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { ParticipantGrid } from '@/components/ParticipantGrid';
@@ -23,6 +23,8 @@ function JoinPageContent() {
   const [activeCode, setActiveCode] = useState(initialCode);
   const [roomState, setRoomState] = useState<RoomStateDTO | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerPublic | null>(null);
+  const [customName, setCustomName] = useState('');
+  const [showPresetList, setShowPresetList] = useState(false);
   const [loading, setLoading] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +65,7 @@ function JoinPageContent() {
       setRoomState(state);
       setActiveCode(clean);
       setSelectedPlayer(null);
+      setCustomName('');
     } catch (err) {
       setRoomState(null);
       setError(err instanceof Error ? err.message : 'Room tidak ditemukan');
@@ -101,8 +104,9 @@ function JoinPageContent() {
 
   const handleJoin = async (reconnectToken?: string, playerIdOverride?: string) => {
     if (!activeCode) return;
-    if (!reconnectToken && !selectedPlayer) {
-      setError('Pilih namamu terlebih dahulu.');
+    const trimmedCustom = customName.trim();
+    if (!reconnectToken && !selectedPlayer && !trimmedCustom) {
+      setError('Tulis namamu atau pilih dari daftar terlebih dahulu.');
       return;
     }
 
@@ -132,6 +136,7 @@ function JoinPageContent() {
         role: 'player',
         roomCode: activeCode,
         playerId: playerIdOverride ?? selectedPlayer?.id,
+        playerName: !playerIdOverride && !selectedPlayer ? trimmedCustom : undefined,
         playerToken: reconnectToken,
         avatarDataUrl: avatarPreview ?? undefined,
       });
@@ -163,6 +168,7 @@ function JoinPageContent() {
   };
 
   const savedSession = activeCode ? loadPlayerSession(activeCode) : null;
+  const activeJoinName = (selectedPlayer?.name ?? customName).trim();
 
   return (
     <main className="mx-auto min-h-[100dvh] max-w-3xl px-3 pb-28 pt-4 sm:px-4 sm:py-8">
@@ -251,13 +257,13 @@ function JoinPageContent() {
                 </span>
               </div>
               <div className="text-xs font-semibold text-arcade-blue">
-                {roomState.claimedCount} / {roomState.totalPlayers} nama terisi
+                {roomState.claimedCount} peserta sudah join
               </div>
             </div>
 
             <div className="flex items-center gap-3 rounded-2xl border border-arcade-purple/40 bg-arcade-bg/80 p-3 sm:gap-4 sm:p-4">
               <PlayerAvatar
-                name={selectedPlayer?.name ?? savedSessionName ?? 'Kamu'}
+                name={activeJoinName || savedSessionName || 'Kamu'}
                 avatarUrl={avatarPreview ?? selectedPlayer?.avatarUrl ?? null}
                 size="lg"
                 className="border-arcade-blue/70"
@@ -304,13 +310,53 @@ function JoinPageContent() {
               </div>
             </div>
 
-            <ParticipantGrid
-              players={roomState.players}
-              selectedId={selectedPlayer?.id ?? null}
-              onSelect={setSelectedPlayer}
-              mode="join"
-              disabled={joining}
-            />
+            <div className="space-y-2 rounded-2xl border border-arcade-purple/40 bg-arcade-bg/80 p-3 sm:p-4">
+              <label
+                htmlFor="custom-player-name"
+                className="block text-xs font-extrabold uppercase tracking-wider text-arcade-yellow"
+              >
+                Tulis Namamu Sendiri
+              </label>
+              <input
+                id="custom-player-name"
+                type="text"
+                maxLength={40}
+                value={customName}
+                onChange={(e) => {
+                  setCustomName(e.target.value);
+                  setSelectedPlayer(null);
+                }}
+                placeholder="Ketik namamu (misal: Budi)..."
+                className="w-full rounded-xl border-2 border-arcade-purple/50 bg-arcade-bg px-3.5 py-2.5 text-base font-bold text-white placeholder:font-normal placeholder:text-white/35 focus:border-arcade-blue focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPresetList((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-arcade-blue hover:text-white"
+              >
+                {showPresetList ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+                {showPresetList
+                  ? 'Sembunyikan Daftar Nama'
+                  : `Atau Pilih dari Daftar Nama (${roomState.totalPlayers})`}
+              </button>
+            </div>
+
+            {showPresetList && (
+              <ParticipantGrid
+                players={roomState.players}
+                selectedId={selectedPlayer?.id ?? null}
+                onSelect={(player) => {
+                  setSelectedPlayer(player);
+                  setCustomName(player.name);
+                }}
+                mode="join"
+                disabled={joining}
+              />
+            )}
           </div>
         )}
       </div>
@@ -320,16 +366,16 @@ function JoinPageContent() {
           <div className="mx-auto max-w-3xl">
             <button
               type="button"
-              disabled={!selectedPlayer || joining}
+              disabled={!activeJoinName || joining}
               onClick={() => void handleJoin()}
               className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40 sm:text-base"
             >
               <LogIn className="h-5 w-5" />
               {joining
                 ? 'Menghubungkan...'
-                : selectedPlayer
-                ? `GABUNG SEBAGAI ${selectedPlayer.name.toUpperCase()}`
-                : 'PILIH NAMAMU DI ATAS'}
+                : activeJoinName
+                ? `GABUNG SEBAGAI ${activeJoinName.toUpperCase()}`
+                : 'TULIS ATAU PILIH NAMAMU'}
             </button>
           </div>
         </div>

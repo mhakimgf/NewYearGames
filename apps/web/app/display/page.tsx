@@ -271,7 +271,7 @@ function DisplayPageContent() {
           </div>
           <div className="inline-flex items-center gap-2 rounded-xl border border-arcade-blue/40 bg-arcade-surface px-3 py-1.5 text-sm font-bold text-arcade-blue">
             <Users className="h-4 w-4" />
-            {state?.connectedCount ?? 0} / {state?.totalPlayers ?? 24}
+            {state?.connectedCount ?? 0} / {state?.claimedCount ?? 0} Join
           </div>
           <BgmControl defaultEnabled showVolume mode={bgmMode} suitIntensity={suitIntensity} />
           <SoundToggle />
@@ -292,37 +292,43 @@ function DisplayPageContent() {
             <div className="flex items-center justify-between border-b border-arcade-purple/30 pb-4">
               <h2 className="font-arcade text-xl text-arcade-yellow">PESERTA LOBBY</h2>
               <span className="text-lg font-extrabold text-arcade-blue">
-                {state.claimedCount} / {state.totalPlayers} Join
+                {state.claimedCount} Peserta Join
               </span>
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {state.players.map((p) => (
-                <div
-                  key={p.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-base font-bold ${
-                    p.isConnected
-                      ? 'border-emerald-400 bg-emerald-500/20 text-white'
-                      : p.isClaimed
-                      ? 'border-amber-400/60 bg-amber-500/10 text-white/80'
-                      : 'border-white/10 bg-arcade-bg/60 text-white/40'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" />
-                    <span className="truncate">{p.name}</span>
+            {(() => {
+              const joinedPlayers = state.players.filter((p) => p.isClaimed);
+              if (joinedPlayers.length === 0) {
+                return (
+                  <div className="py-10 text-center text-base text-white/70">
+                    Menunggu peserta join lewat QR atau kode room...
                   </div>
-                  <span
-                    className={`h-3 w-3 shrink-0 rounded-full ${
-                      p.isConnected
-                        ? 'bg-emerald-400'
-                        : p.isClaimed
-                        ? 'bg-amber-400'
-                        : 'bg-white/15'
-                    }`}
-                  />
+                );
+              }
+              return (
+                <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                  {joinedPlayers.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-base font-bold ${
+                        p.isConnected
+                          ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                          : 'border-amber-400/60 bg-amber-500/10 text-white/80'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" />
+                        <span className="truncate">{p.name}</span>
+                      </div>
+                      <span
+                        className={`h-3 w-3 shrink-0 rounded-full ${
+                          p.isConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                        }`}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </div>
         </section>
       )}

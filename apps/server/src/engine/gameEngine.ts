@@ -250,11 +250,12 @@ export class GameEngine {
 
       const votedCount = await prisma.vote.count({ where: { roundId: round.id } });
       const connectedCount = players.filter((p) => p.isConnected).length;
+      const joinedCount = players.filter((p) => p.isClaimed).length;
       const progress: VotingProgressDTO = {
         roundId: round.id,
         votedCount,
         connectedCount,
-        totalPlayers: players.length,
+        totalPlayers: joinedCount > 0 ? joinedCount : players.length,
       };
 
       this.io?.to(code).emit(SOCKET_EVENTS.VOTE_PROGRESS, progress);

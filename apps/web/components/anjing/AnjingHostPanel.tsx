@@ -93,10 +93,12 @@ export function AnjingHostPanel({
                       ? `Otomatis: ${anjing.nextAskerName} (Penjawab Ronde Sebelumnya)`
                       : 'Otomatis: Acak dari Pemain Paling Sedikit Bertanya'}
                   </option>
-                  {state.players.map((p) => (
+                  {(state.players.some((p) => p.isClaimed)
+                    ? state.players.filter((p) => p.isClaimed)
+                    : state.players
+                  ).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}{' '}
-                      {p.isConnected ? '(Online)' : p.isClaimed ? '(Offline)' : '(Belum Join)'}
+                      {p.name} {p.isConnected ? '(Online)' : '(Offline)'}
                     </option>
                   ))}
                 </select>

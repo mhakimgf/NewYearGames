@@ -30,6 +30,7 @@ import {
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { BgmControl } from '@/components/BgmControl';
 import { CountdownTimer } from '@/components/CountdownTimer';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { AnjingHostPanel } from '@/components/anjing/AnjingHostPanel';
 import {
@@ -67,6 +68,7 @@ function HostDashboardContent() {
   const [newPlayerName, setNewPlayerName] = useState('');
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [editingPlayerName, setEditingPlayerName] = useState('');
+  const [showUnclaimedPresets, setShowUnclaimedPresets] = useState(false);
 
   // Question manager
   const [questions, setQuestions] = useState<QuestionDTO[]>([]);
@@ -791,7 +793,7 @@ function HostDashboardContent() {
           <section className="pixel-card space-y-4 rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-arcade text-sm text-arcade-yellow">
-                PESERTA ({state.connectedCount} Online | {state.claimedCount}/{state.totalPlayers} Join)
+                PESERTA JOIN ({state.connectedCount} Online | {state.claimedCount} Join)
               </h2>
             </div>
 
@@ -826,8 +828,10 @@ function HostDashboardContent() {
               </form>
             )}
 
-            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-              {state.players.map((p) => {
+            {(() => {
+              const joinedPlayers = state.players.filter((p) => p.isClaimed);
+              const unclaimedPlayers = state.players.filter((p) => !p.isClaimed);
+              const renderPlayerCard = (p: (typeof state.players)[number]) => {
                 const isEditing = editingPlayerId === p.id;
                 return (
                   <div
@@ -865,10 +869,13 @@ function HostDashboardContent() {
                       </div>
                     ) : (
                       <>
-                        <div className="min-w-0">
-                          <div className="truncate font-bold text-white">{p.name}</div>
-                          <div className="text-[10px] text-white/60">
-                            {p.isConnected ? 'Online' : p.isClaimed ? 'Terdaftar (Offline)' : 'Belum Join'}
+                        <div className="flex min-w-0 items-center gap-2">
+                          <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="xs" decorative />
+                          <div className="min-w-0">
+                            <div className="truncate font-bold text-white">{p.name}</div>
+                            <div className="text-[10px] text-white/60">
+                              {p.isConnected ? 'Online' : p.isClaimed ? 'Terdaftar (Offline)' : 'Belum Join'}
+                            </div>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
@@ -922,8 +929,41 @@ function HostDashboardContent() {
                     )}
                   </div>
                 );
-              })}
-            </div>
+              };
+
+              return (
+                <>
+                  {joinedPlayers.length === 0 ? (
+                    <div className="rounded-2xl border border-white/10 bg-arcade-bg/60 py-6 text-center text-sm text-white/65">
+                      Belum ada peserta yang join ke room ini.
+                    </div>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                      {joinedPlayers.map(renderPlayerCard)}
+                    </div>
+                  )}
+
+                  {unclaimedPlayers.length > 0 && (
+                    <div className="border-t border-arcade-purple/25 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowUnclaimedPresets((prev) => !prev)}
+                        className="text-xs font-bold text-arcade-purple hover:text-white"
+                      >
+                        {showUnclaimedPresets
+                          ? `Sembunyikan Daftar Nama Bawaan (${unclaimedPlayers.length})`
+                          : `Daftar Nama Bawaan Belum Join (${unclaimedPlayers.length})`}
+                      </button>
+                      {showUnclaimedPresets && (
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                          {unclaimedPlayers.map(renderPlayerCard)}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </section>
         </div>
       </div>

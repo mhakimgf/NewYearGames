@@ -149,9 +149,11 @@ export function registerSocketHandlers(io: Server): void {
           targetPlayer = matched?.player;
         }
 
-        if (!targetPlayer) {
-          reply(ack, { ok: false, error: 'Peserta tidak ditemukan di room ini' });
-          return;
+        const customName = payload.playerName?.trim();
+        if (!targetPlayer && customName) {
+          targetPlayer = room.players.find(
+            (p) => p.name.toLowerCase() === customName.toLowerCase()
+          );
         }
 
         let issuedToken: string | undefined;
@@ -162,7 +164,28 @@ export function registerSocketHandlers(io: Server): void {
             ? { avatarData: null, avatarUpdatedAt: null }
             : {};
 
-        if (targetPlayer.isClaimed) {
+        if (!targetPlayer) {
+          if (!customName) {
+            reply(ack, { ok: false, error: 'Peserta tidak ditemukan di room ini' });
+            return;
+          }
+
+          const nextOrder =
+            room.players.reduce((max, p) => Math.max(max, p.sortOrder), 0) + 1;
+          issuedToken = generateToken();
+          targetPlayer = await prisma.player.create({
+            data: {
+              roomId: room.id,
+              name: customName,
+              sortOrder: nextOrder,
+              isClaimed: true,
+              isConnected: true,
+              sessionTokenHash: hashToken(issuedToken),
+              lastSeenAt: new Date(),
+              ...avatarUpdate,
+            },
+          });
+        } else if (targetPlayer.isClaimed) {
           const validExisting =
             payload.playerToken && verifyToken(payload.playerToken, targetPlayer.sessionTokenHash);
           if (!validExisting) {

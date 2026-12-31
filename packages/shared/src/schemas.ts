@@ -24,11 +24,18 @@ export const AvatarDataUrlSchema = z
     'Format foto profil harus JPG, PNG, atau WebP'
   );
 
+export const PlayerNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Nama tidak boleh kosong')
+  .max(40, 'Nama maksimal 40 karakter');
+
 export const JoinRoomSchema = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('player'),
     roomCode: RoomCodeSchema,
     playerId: z.string().min(1).optional(),
+    playerName: PlayerNameSchema.optional(),
     playerToken: z.string().min(1).optional(),
     avatarDataUrl: AvatarDataUrlSchema.nullable().optional(),
   }),
@@ -42,12 +49,6 @@ export const JoinRoomSchema = z.discriminatedUnion('role', [
     roomCode: RoomCodeSchema,
   }),
 ]);
-
-export const PlayerNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Nama tidak boleh kosong')
-  .max(40, 'Nama maksimal 40 karakter');
 
 export const CreatePlayerSchema = z.object({
   name: PlayerNameSchema,
