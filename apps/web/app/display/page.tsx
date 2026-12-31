@@ -353,9 +353,17 @@ function DisplayPageContent() {
               activeRound.status === 'REVEALED' ? 'p-4 sm:p-5' : 'p-8 sm:p-10'
             }`}
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-arcade-blue/50 bg-arcade-bg px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-arcade-blue">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border bg-arcade-bg px-4 py-1.5 text-sm font-bold uppercase tracking-widest ${
+                activeRound.questionCategory === 'KULI'
+                  ? 'border-rose-400/75 bg-rose-500/20 text-rose-200'
+                  : 'border-arcade-blue/50 text-arcade-blue'
+              }`}
+            >
               Ronde {activeRound.roundNumber} |{' '}
-              {CATEGORY_LABEL_MAP[activeRound.questionCategory] ?? activeRound.questionCategory}
+              {activeRound.questionCategory === 'KULI'
+                ? 'Kuli (Rawan Baper)'
+                : CATEGORY_LABEL_MAP[activeRound.questionCategory] ?? activeRound.questionCategory}
             </div>
 
             <h1

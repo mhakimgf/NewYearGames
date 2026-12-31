@@ -59,6 +59,19 @@ const DEFAULT_QUESTIONS: Array<{ text: string; category: QuestionCategory }> = [
   { text: 'Siapa yang paling mungkin punya koleksi barang aneh?', category: 'RANDOM' },
   { text: 'Siapa yang paling mungkin punya ide bisnis paling random?', category: 'RANDOM' },
   { text: 'Siapa yang paling mungkin menjadi terkenal secara tidak sengaja?', category: 'RANDOM' },
+
+  // KULI (11)
+  { text: 'Siapa yang paling ngaku "santuy" padahal aslinya paling baperan?', category: 'KULI' },
+  { text: 'Siapa yang paling haus validasi dan cari perhatian di tongkrongan?', category: 'KULI' },
+  { text: 'Siapa yang paling sering ghosting orang tanpa rasa bersalah?', category: 'KULI' },
+  { text: 'Siapa yang paling bermuka dua: di depan baik, di belakang julid?', category: 'KULI' },
+  { text: 'Siapa yang paling pundungan kalau becandaannya kena ke diri sendiri?', category: 'KULI' },
+  { text: 'Siapa yang paling sering sok misterius biar kelihatan keren?', category: 'KULI' },
+  { text: 'Siapa yang paling sok bijak ngasih nasihat hidup padahal hidupnya sendiri paling berantakan?', category: 'KULI' },
+  { text: 'Siapa yang paling mungkin bakal pundung beneran habis main kategori KULI ini?', category: 'KULI' },
+  { text: 'Siapa yang paling jorok kalau lagi makan atau naruh barang sembarangan?', category: 'KULI' },
+  { text: 'Siapa yang paling NPC kalo lagi nongkrong?', category: 'KULI' },
+  { text: 'Siapa yang paling jarang mandi?', category: 'KULI' },
 ];
 
 async function main() {

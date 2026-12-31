@@ -34,6 +34,7 @@ export const QUESTION_CATEGORIES = [
   { key: 'CHAOS', label: 'Chaos' },
   { key: 'PERSONALITY', label: 'Personality' },
   { key: 'RANDOM', label: 'Random' },
+  { key: 'KULI', label: 'Kuli' },
 ] as const;
 
 export type QuestionCategoryKey = (typeof QUESTION_CATEGORIES)[number]['key'];
@@ -47,6 +48,7 @@ export const CATEGORY_LABEL_MAP: Record<QuestionCategoryKey, string> = {
   CHAOS: 'Chaos',
   PERSONALITY: 'Personality',
   RANDOM: 'Random',
+  KULI: 'Kuli',
 };
 
 export const DEFAULT_VOTING_DURATION_SECONDS = 20;

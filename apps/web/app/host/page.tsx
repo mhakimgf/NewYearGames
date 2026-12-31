@@ -625,7 +625,11 @@ function HostDashboardContent() {
                   type="button"
                   onClick={() => setCategoryFilter(cat.key)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                    categoryFilter === cat.key
+                    cat.key === 'KULI'
+                      ? categoryFilter === cat.key
+                        ? 'bg-rose-500 text-white'
+                        : 'border border-rose-400/60 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                      : categoryFilter === cat.key
                       ? 'bg-arcade-yellow text-arcade-bg'
                       : 'bg-arcade-bg text-white/70 hover:text-white'
                   }`}
