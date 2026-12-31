@@ -5,6 +5,8 @@ ARG NEXT_PUBLIC_API_URL=""
 ARG NEXT_PUBLIC_SOCKET_URL=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_SOCKET_URL=$NEXT_PUBLIC_SOCKET_URL
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_OPTIONS="--max-old-space-size=1536"
 
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/config/package.json ./packages/config/package.json
@@ -22,6 +24,7 @@ RUN npm run build:packages && npm run build --workspace=@sipaling/web
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
