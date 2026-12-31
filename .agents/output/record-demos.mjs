@@ -381,46 +381,75 @@ async function recordGameAnjingDemo(browser, createdRooms) {
   });
   await sleep(1800);
 
-  // Suit Draw (BATU vs BATU)
+  // Suit Race-to-3: Draw (0-0) -> Chika wins (1-0) -> Aji wins (1-1) -> Aji wins (1-2 Match Point) -> Aji wins (1-3 Aji SELAMAT!)
   await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r1Id, choice: 'BATU' });
-  await sleep(700);
+  await sleep(450);
   await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r1Id, choice: 'BATU' });
-  await sleep(2000);
+  await sleep(1100);
 
-  // Rematch: Chika GUNTING vs Aji BATU -> Aji SELAMAT!
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r1Id, choice: 'KERTAS' });
+  await sleep(450);
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r1Id, choice: 'BATU' });
+  await sleep(1100);
+
   await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r1Id, choice: 'GUNTING' });
-  await sleep(600);
+  await sleep(450);
   await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r1Id, choice: 'BATU' });
-  await sleep(3200);
+  await sleep(1100);
 
-  // Round 2: Auto-rotation (Aji asks Chika), Aji duels directly -> TERBONGKAR!
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r1Id, choice: 'KERTAS' });
+  await sleep(450);
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r1Id, choice: 'GUNTING' });
+  await sleep(1300);
+
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r1Id, choice: 'BATU' });
+  await sleep(450);
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r1Id, choice: 'KERTAS' });
+  await sleep(2800);
+
+  // Round 2: Auto-rotation (Aji asks Chika), Race-to-3 (1-0 -> 1-1 -> 2-1 -> 3-1 TERBONGKAR!)
   const r2 = await emitAck(hostSock, 'anjing:next_round', {});
   const r2Id = r2.data.anjing.activeRound.id;
-  await sleep(1500);
+  await sleep(1400);
 
   await emitAck(botSockets[1], 'anjing:submit_question', {
     roundId: r2Id,
     questionText: 'Siapa yang paling sering bilang OTW padahal baru bangun?',
     answererPlayerId: pC.id,
   });
-  await sleep(1500);
+  await sleep(1400);
 
   await emitAck(botSockets[3], 'anjing:submit_answer', {
     roundId: r2Id,
     targetPlayerId: pTarget2.id,
   });
-  await sleep(1800);
+  await sleep(1500);
 
   await emitAck(botSockets[1], 'anjing:decide_challenger', {
     roundId: r2Id,
     challengerPlayerId: null,
   });
-  await sleep(1500);
+  await sleep(1300);
 
   await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r2Id, choice: 'KERTAS' });
-  await sleep(600);
+  await sleep(450);
   await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r2Id, choice: 'BATU' });
-  await sleep(4000);
+  await sleep(1000);
+
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r2Id, choice: 'GUNTING' });
+  await sleep(450);
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r2Id, choice: 'BATU' });
+  await sleep(1000);
+
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r2Id, choice: 'BATU' });
+  await sleep(450);
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r2Id, choice: 'GUNTING' });
+  await sleep(1200);
+
+  await emitAck(botSockets[1], 'anjing:submit_suit', { roundId: r2Id, choice: 'GUNTING' });
+  await sleep(450);
+  await emitAck(botSockets[3], 'anjing:submit_suit', { roundId: r2Id, choice: 'KERTAS' });
+  await sleep(3400);
 
   const audioBase64 = await page.evaluate(() => window.__stopAudioRec());
   const videoPath = await page.video().path();
@@ -555,11 +584,21 @@ async function recordMobileHpDemo(browser, createdRooms) {
   });
   await sleep(1400);
 
-  // Hakim taps KERTAS card; Chika picks BATU -> TERBONGKAR!
+  // Hakim wins Race-to-3 across 3 clashes (1-0 -> 2-0 Match Point -> 3-0 TERBONGKAR!)
   await page.getByRole('button', { name: /KERTAS/i }).click();
-  await sleep(700);
+  await sleep(500);
   await emitAck(sChika, 'anjing:submit_suit', { roundId: ar1Id, choice: 'BATU' });
-  await sleep(3600);
+  await sleep(900);
+
+  await page.getByRole('button', { name: /BATU/i }).click();
+  await sleep(500);
+  await emitAck(sChika, 'anjing:submit_suit', { roundId: ar1Id, choice: 'GUNTING' });
+  await sleep(900);
+
+  await page.getByRole('button', { name: /GUNTING/i }).click();
+  await sleep(500);
+  await emitAck(sChika, 'anjing:submit_suit', { roundId: ar1Id, choice: 'KERTAS' });
+  await sleep(3400);
 
   const audioBase64 = await page.evaluate(() => window.__stopAudioRec());
   const videoPath = await page.video().path();

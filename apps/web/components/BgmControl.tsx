@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Music, Swords, VolumeX } from 'lucide-react';
-import { startSuitBgm, stopSuitBgm, updateSuitBgm } from '@/lib/sfx';
 
 interface BgmControlProps {
   defaultEnabled?: boolean;
@@ -20,7 +19,9 @@ export function BgmControl({
   suitIntensity = 1,
 }: BgmControlProps) {
   const storageKey = defaultEnabled ? 'sipaling_v1_bgm_display' : 'sipaling_v1_bgm_mobile';
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
+  const suitAudioRef = useRef<HTMLAudioElement | null>(null);
+  const prevModeRef = useRef<'normal' | 'suit' | 'ducked'>(mode);
 
   const [enabled, setEnabled] = useState<boolean>(defaultEnabled);
   const [playing, setPlaying] = useState(false);
@@ -36,52 +37,71 @@ export function BgmControl({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const audio = new Audio('/audio/bgm.mp3');
-    audio.loop = true;
-    audio.preload = 'none';
-    audio.volume = volume;
-    audioRef.current = audio;
+    const bgm = new Audio('/audio/bgm.mp3');
+    bgm.loop = true;
+    bgm.preload = 'none';
+    bgm.volume = volume;
+    bgmAudioRef.current = bgm;
 
-    const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
+    const suit = new Audio('/audio/suit-bgm.mp3');
+    suit.loop = true;
+    suit.preload = 'none';
+    suit.volume = Math.min(0.5, volume * 1.4);
+    suitAudioRef.current = suit;
+
+    const syncPlaying = () => {
+      setPlaying(!bgm.paused || !suit.paused);
+    };
+    bgm.addEventListener('play', syncPlaying);
+    bgm.addEventListener('pause', syncPlaying);
+    suit.addEventListener('play', syncPlaying);
+    suit.addEventListener('pause', syncPlaying);
 
     return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.pause();
-      stopSuitBgm();
-      audioRef.current = null;
+      bgm.removeEventListener('play', syncPlaying);
+      bgm.removeEventListener('pause', syncPlaying);
+      suit.removeEventListener('play', syncPlaying);
+      suit.removeEventListener('pause', syncPlaying);
+      bgm.pause();
+      suit.pause();
+      bgmAudioRef.current = null;
+      suitAudioRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    const bgm = bgmAudioRef.current;
+    const suit = suitAudioRef.current;
+    if (!bgm || !suit) return;
 
     if (!enabled) {
-      audio.pause();
-      stopSuitBgm();
+      bgm.pause();
+      suit.pause();
       setPlaying(false);
+      prevModeRef.current = mode;
       return;
     }
+
+    const active = mode === 'suit' ? suit : bgm;
+    const inactive = mode === 'suit' ? bgm : suit;
+    inactive.pause();
+
+    if (mode === 'suit' && prevModeRef.current !== 'suit') {
+      suit.currentTime = 0;
+    }
+    prevModeRef.current = mode;
 
     if (mode === 'suit') {
-      audio.pause();
-      const suitLevel = Math.min(0.45, volume * 1.35);
-      startSuitBgm(suitLevel, suitIntensity);
-      updateSuitBgm(suitLevel, suitIntensity);
-      setPlaying(true);
-      return;
+      suit.volume = Math.min(0.5, volume * 1.4);
+    } else if (mode === 'ducked') {
+      bgm.volume = Math.max(0.02, volume * 0.22);
+    } else {
+      bgm.volume = volume;
     }
-
-    stopSuitBgm();
-    audio.volume = mode === 'ducked' ? Math.max(0.02, volume * 0.22) : volume;
 
     let cancelled = false;
     const tryPlay = () => {
-      audio.play().catch(() => {
+      active.play().catch(() => {
         if (cancelled) return;
         setPlaying(false);
       });
@@ -90,7 +110,7 @@ export function BgmControl({
     tryPlay();
 
     const unlock = () => {
-      if (enabled && audio.paused) {
+      if (enabled && active.paused) {
         tryPlay();
       }
     };
@@ -110,14 +130,20 @@ export function BgmControl({
     if (typeof window !== 'undefined') {
       localStorage.setItem(storageKey, next ? '1' : '0');
     }
-    const audio = audioRef.current;
+    const bgm = bgmAudioRef.current;
+    const suit = suitAudioRef.current;
     if (!next) {
-      audio?.pause();
-      stopSuitBgm();
+      bgm?.pause();
+      suit?.pause();
     } else if (mode === 'suit') {
-      startSuitBgm(Math.min(0.45, volume * 1.35), suitIntensity);
-    } else if (audio) {
-      audio.play().catch(() => undefined);
+      bgm?.pause();
+      if (suit) {
+        suit.volume = Math.min(0.5, volume * 1.4);
+        suit.play().catch(() => undefined);
+      }
+    } else if (bgm) {
+      suit?.pause();
+      bgm.play().catch(() => undefined);
     }
   };
 
@@ -151,7 +177,7 @@ export function BgmControl({
           <span className="hidden sm:inline">
             {isSuit
               ? suitIntensity >= 2
-                ? `SUIT BGM x${suitIntensity}`
+                ? 'MATCH POINT BGM'
                 : 'SUIT BGM'
               : enabled
               ? playing

@@ -1,3 +1,4 @@
+import { ANJING_SUIT_WINS_TO_VICTORY } from '@sipaling/config';
 import type { Server } from 'socket.io';
 import {
   SOCKET_EVENTS,
@@ -24,6 +25,8 @@ export function buildAnjingState(
     answerTargetPlayerId: string | null;
     challengerPlayerId: string | null;
     suitAttempt: number;
+    challengerSuitWins: number;
+    answererSuitWins: number;
     challengerSuitChoice: string | null;
     answererSuitChoice: string | null;
     lastChallengerChoice: string | null;
@@ -91,6 +94,9 @@ export function buildAnjingState(
         ? playerMap.get(latestActive.challengerPlayerId)?.name ?? null
         : null,
       suitAttempt: latestActive.suitAttempt,
+      suitTargetWins: ANJING_SUIT_WINS_TO_VICTORY,
+      challengerSuitWins: latestActive.challengerSuitWins,
+      answererSuitWins: latestActive.answererSuitWins,
       challengerPicked: Boolean(latestActive.challengerSuitChoice),
       answererPicked: Boolean(latestActive.answererSuitChoice),
       lastChallengerChoice: (latestActive.lastChallengerChoice as SuitChoice | null) ?? null,
@@ -529,8 +535,13 @@ export class AnjingEngine {
             challengerPlayerId: chosenChallengerId,
             status: 'SUIT_DUEL',
             suitAttempt: 1,
+            challengerSuitWins: 0,
+            answererSuitWins: 0,
             challengerSuitChoice: null,
             answererSuitChoice: null,
+            lastChallengerChoice: null,
+            lastAnswererChoice: null,
+            lastSuitOutcome: null,
           },
         });
       });
@@ -597,29 +608,63 @@ export class AnjingEngine {
           },
         });
       } else if (outcome === 'ANSWERER_WON') {
-        await prisma.anjingRound.update({
-          where: { id: round.id },
-          data: {
-            status: 'ENDED_SECRET',
-            lastChallengerChoice: cChoice,
-            lastAnswererChoice: aChoice,
-            lastSuitOutcome: 'ANSWERER_WON',
-            questionRevealed: false,
-            endedAt: new Date(),
-          },
-        });
+        const nextAnswererWins = updated.answererSuitWins + 1;
+        if (nextAnswererWins >= ANJING_SUIT_WINS_TO_VICTORY) {
+          await prisma.anjingRound.update({
+            where: { id: round.id },
+            data: {
+              status: 'ENDED_SECRET',
+              answererSuitWins: nextAnswererWins,
+              lastChallengerChoice: cChoice,
+              lastAnswererChoice: aChoice,
+              lastSuitOutcome: 'ANSWERER_WON',
+              questionRevealed: false,
+              endedAt: new Date(),
+            },
+          });
+        } else {
+          await prisma.anjingRound.update({
+            where: { id: round.id },
+            data: {
+              answererSuitWins: nextAnswererWins,
+              lastChallengerChoice: cChoice,
+              lastAnswererChoice: aChoice,
+              lastSuitOutcome: 'ANSWERER_WON',
+              challengerSuitChoice: null,
+              answererSuitChoice: null,
+              suitAttempt: updated.suitAttempt + 1,
+            },
+          });
+        }
       } else {
-        await prisma.anjingRound.update({
-          where: { id: round.id },
-          data: {
-            status: 'ENDED_REVEALED',
-            lastChallengerChoice: cChoice,
-            lastAnswererChoice: aChoice,
-            lastSuitOutcome: 'CHALLENGER_WON',
-            questionRevealed: true,
-            endedAt: new Date(),
-          },
-        });
+        const nextChallengerWins = updated.challengerSuitWins + 1;
+        if (nextChallengerWins >= ANJING_SUIT_WINS_TO_VICTORY) {
+          await prisma.anjingRound.update({
+            where: { id: round.id },
+            data: {
+              status: 'ENDED_REVEALED',
+              challengerSuitWins: nextChallengerWins,
+              lastChallengerChoice: cChoice,
+              lastAnswererChoice: aChoice,
+              lastSuitOutcome: 'CHALLENGER_WON',
+              questionRevealed: true,
+              endedAt: new Date(),
+            },
+          });
+        } else {
+          await prisma.anjingRound.update({
+            where: { id: round.id },
+            data: {
+              challengerSuitWins: nextChallengerWins,
+              lastChallengerChoice: cChoice,
+              lastAnswererChoice: aChoice,
+              lastSuitOutcome: 'CHALLENGER_WON',
+              challengerSuitChoice: null,
+              answererSuitChoice: null,
+              suitAttempt: updated.suitAttempt + 1,
+            },
+          });
+        }
       }
 
       return this.emitPublicState(code);

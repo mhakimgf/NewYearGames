@@ -59,9 +59,14 @@ export function AnjingHostPanel({
               {round.challengerName && (
                 <div>
                   Duel Suit:{' '}
-                  <span className="font-bold text-red-400">{round.challengerName}</span> vs{' '}
-                  <span className="font-bold text-orange-300">{round.answererName}</span> (Percobaan
-                  #{round.suitAttempt})
+                  <span className="font-bold text-red-400">
+                    {round.challengerName} ({round.challengerSuitWins})
+                  </span>{' '}
+                  vs{' '}
+                  <span className="font-bold text-orange-300">
+                    {round.answererName} ({round.answererSuitWins})
+                  </span>{' '}
+                  | Target {round.suitTargetWins} (Suit #{round.suitAttempt})
                 </div>
               )}
               {round.status === 'ENDED_REVEALED' && round.revealedQuestionText && (

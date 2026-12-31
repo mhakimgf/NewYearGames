@@ -212,8 +212,14 @@ function GamePageContent() {
 
   const activeRound = state?.activeRound ?? null;
   const isDanger = state?.gameType === 'GAME_ANJING';
-  const anjingStatus = state?.anjing?.activeRound?.status;
-  const suitIntensity = state?.anjing?.activeRound?.suitAttempt ?? 1;
+  const anjingRound = state?.anjing?.activeRound;
+  const anjingStatus = anjingRound?.status;
+  const suitIntensity =
+    anjingRound &&
+    Math.max(anjingRound.challengerSuitWins, anjingRound.answererSuitWins) >=
+      anjingRound.suitTargetWins - 1
+      ? 2
+      : 1;
   const bgmMode: 'normal' | 'suit' | 'ducked' =
     isDanger && anjingStatus === 'SUIT_DUEL'
       ? 'suit'

@@ -51,6 +51,8 @@ export const CATEGORY_LABEL_MAP: Record<QuestionCategoryKey, string> = {
 
 export const DEFAULT_VOTING_DURATION_SECONDS = 20;
 
+export const ANJING_SUIT_WINS_TO_VICTORY = 3;
+
 export const PALETTE = {
   bg: '#17152B',
   surface: '#302B4D',

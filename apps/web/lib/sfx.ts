@@ -376,6 +376,27 @@ export function playSuitDraw(): void {
   playTone(415, 0.16, { type: 'sawtooth', gain: 0.075, delaySec: 0.25, slideToFreq: 554 });
 }
 
+export function playSuitPoint(winner: 'CHALLENGER' | 'ANSWERER', isMatchPoint = false): void {
+  if (winner === 'CHALLENGER') {
+    playNoiseBurst(0.08, { delaySec: 0, filterFreq: 1800, gain: 0.06 });
+    playTone(115, 0.16, { type: 'triangle', gain: 0.095, delaySec: 0, slideToFreq: 65 });
+    playTone(329.63, 0.075, { type: 'sawtooth', gain: 0.075, delaySec: 0.02 });
+    playTone(440.0, 0.085, { type: 'sawtooth', gain: 0.08, delaySec: 0.09 });
+    playTone(587.33, 0.14, { type: 'sawtooth', gain: 0.085, delaySec: 0.16 });
+    if (isMatchPoint) {
+      playTone(880.0, 0.18, { type: 'square', gain: 0.07, delaySec: 0.22 });
+    }
+    return;
+  }
+
+  playTone(440.0, 0.075, { type: 'triangle', gain: 0.075, delaySec: 0 });
+  playTone(659.25, 0.09, { type: 'triangle', gain: 0.08, delaySec: 0.07 });
+  playTone(880.0, 0.16, { type: 'sine', gain: 0.08, delaySec: 0.14 });
+  if (isMatchPoint) {
+    playTone(1174.66, 0.18, { type: 'triangle', gain: 0.075, delaySec: 0.22 });
+  }
+}
+
 export function playSecretKept(): void {
   playTone(392.0, 0.09, { type: 'triangle', gain: 0.08, delaySec: 0 });
   playTone(493.88, 0.1, { type: 'triangle', gain: 0.08, delaySec: 0.08 });

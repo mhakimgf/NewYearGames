@@ -16,6 +16,7 @@ import {
   playSecretKept,
   playSecretSent,
   playSuitDraw,
+  playSuitPoint,
 } from '@/lib/sfx';
 
 interface AnjingDisplayViewProps {
@@ -44,7 +45,7 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
     }
     enteredRef.current = true;
 
-    const key = `${round.id}_${round.status}_${round.suitAttempt}_${round.lastSuitOutcome ?? ''}`;
+    const key = `${round.id}_${round.status}_${round.suitAttempt}_${round.challengerSuitWins}_${round.answererSuitWins}_${round.lastSuitOutcome ?? ''}`;
     if (lastTransitionRef.current !== key) {
       lastTransitionRef.current = key;
       prevPendingCountRef.current = round.challenges.filter((c) => c.status === 'PENDING').length;
@@ -57,10 +58,20 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
       } else if (round.status === 'CHALLENGE_OPEN') {
         playDangerAlarm();
       } else if (round.status === 'SUIT_DUEL') {
-        if (round.lastSuitOutcome === 'DRAW' && round.suitAttempt >= 2) {
-          playSuitDraw();
-        } else {
+        if (round.suitAttempt === 1) {
           playDuelStart();
+        } else if (round.lastSuitOutcome === 'DRAW') {
+          playSuitDraw();
+        } else if (round.lastSuitOutcome === 'CHALLENGER_WON') {
+          playSuitPoint(
+            'CHALLENGER',
+            round.challengerSuitWins >= round.suitTargetWins - 1
+          );
+        } else if (round.lastSuitOutcome === 'ANSWERER_WON') {
+          playSuitPoint(
+            'ANSWERER',
+            round.answererSuitWins >= round.suitTargetWins - 1
+          );
         }
       } else if (round.status === 'ENDED_SECRET') {
         playSecretKept();
@@ -194,22 +205,41 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
               </div>
             )}
 
-            {round.status === 'SUIT_DUEL' && (
+            {round.status === 'SUIT_DUEL' && (() => {
+              const isMatchPoint =
+                Math.max(round.challengerSuitWins, round.answererSuitWins) >=
+                round.suitTargetWins - 1;
+              return (
               <div className="mt-8 space-y-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-red-500/60 bg-red-600/20 px-4 py-1 text-sm font-extrabold uppercase tracking-widest text-orange-300">
-                  {round.suitAttempt >= 2
-                    ? `DUEL OVERDRIVE x${round.suitAttempt}!`
-                    : `DUEL SUIT BERBAHAYA (PERCOBAAN #${round.suitAttempt})`}
+                <div
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-1 text-sm font-extrabold uppercase tracking-widest ${
+                    isMatchPoint
+                      ? 'border-red-400 bg-red-600/35 text-orange-200 animate-pulse'
+                      : 'border-red-500/60 bg-red-600/20 text-orange-300'
+                  }`}
+                >
+                  {isMatchPoint
+                    ? `MATCH POINT! MENANG ${round.suitTargetWins} DULUAN (SUIT #${round.suitAttempt})`
+                    : `DUEL SUIT - MENANG ${round.suitTargetWins} DULUAN (SUIT #${round.suitAttempt})`}
                 </div>
                 <div className="text-lg font-bold text-white">
                   Jawaban {round.answererName}:{' '}
                   <span className="text-red-400">{round.answerTargetPlayerName}</span>
                 </div>
 
-                {round.lastSuitOutcome === 'DRAW' && (
+                {round.suitAttempt >= 2 && round.lastSuitOutcome === 'DRAW' && (
                   <div className="animate-shake mx-auto max-w-lg rounded-2xl border border-orange-400 bg-orange-500/20 px-4 py-2 font-bold text-orange-200">
-                    SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Ulangi
-                    Suit!
+                    SERI! ({round.lastChallengerChoice} vs {round.lastAnswererChoice}) - Ulangi Suit!
+                  </div>
+                )}
+                {round.suitAttempt >= 2 && round.lastSuitOutcome === 'CHALLENGER_WON' && (
+                  <div className="animate-arcade-pop mx-auto max-w-xl rounded-2xl border border-red-400 bg-red-600/25 px-4 py-2 font-bold text-red-200">
+                    POIN UNTUK {round.challengerName?.toUpperCase()}! ({round.lastChallengerChoice} kalahkan {round.lastAnswererChoice})
+                  </div>
+                )}
+                {round.suitAttempt >= 2 && round.lastSuitOutcome === 'ANSWERER_WON' && (
+                  <div className="animate-arcade-pop mx-auto max-w-xl rounded-2xl border border-emerald-400 bg-emerald-500/20 px-4 py-2 font-bold text-emerald-200">
+                    POIN UNTUK {round.answererName?.toUpperCase()}! ({round.lastAnswererChoice} kalahkan {round.lastChallengerChoice})
                   </div>
                 )}
 
@@ -219,18 +249,51 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                     <div className="mt-1 font-arcade text-xl text-white">
                       {round.challengerName}
                     </div>
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={`h-3.5 w-3.5 rounded-full border ${
+                            idx < round.challengerSuitWins
+                              ? 'border-red-300 bg-red-500 shadow-danger-red'
+                              : 'border-red-500/40 bg-danger-surface'
+                          }`}
+                        />
+                      ))}
+                      <span className="ml-1 font-arcade text-base text-red-300">
+                        {round.challengerSuitWins}/{round.suitTargetWins}
+                      </span>
+                    </div>
                     <div className="mt-3 text-xs font-bold text-orange-300">
                       {round.challengerPicked ? 'SUDAH KUNCI PILIHAN' : 'Memilih...'}
                     </div>
                   </div>
-                  <div className="animate-heartbeat flex flex-col items-center gap-1">
+                  <div className="animate-heartbeat flex flex-col items-center gap-1.5">
                     <Swords className="h-8 w-8 text-red-500" />
                     <div className="font-arcade text-3xl text-red-400">VS</div>
+                    <div className="rounded-xl border border-red-500/50 bg-danger-bg px-3 py-1 font-arcade text-lg text-white">
+                      {round.challengerSuitWins} - {round.answererSuitWins}
+                    </div>
                   </div>
                   <div className="animate-clash-right rounded-2xl border-2 border-orange-500 bg-danger-bg p-5">
                     <div className="text-xs uppercase text-orange-300">Penjawab</div>
                     <div className="mt-1 font-arcade text-xl text-white">
                       {round.answererName}
+                    </div>
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={`h-3.5 w-3.5 rounded-full border ${
+                            idx < round.answererSuitWins
+                              ? 'border-emerald-300 bg-emerald-400'
+                              : 'border-orange-400/40 bg-danger-surface'
+                          }`}
+                        />
+                      ))}
+                      <span className="ml-1 font-arcade text-base text-orange-200">
+                        {round.answererSuitWins}/{round.suitTargetWins}
+                      </span>
                     </div>
                     <div className="mt-3 text-xs font-bold text-orange-300">
                       {round.answererPicked ? 'SUDAH KUNCI PILIHAN' : 'Memilih...'}
@@ -238,13 +301,15 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {(round.status === 'ENDED_SECRET' || round.status === 'ENDED_REVEALED') && (
               <div className="mt-8 animate-arcade-pop space-y-6">
-                <div className="text-lg font-bold text-red-100/80">
-                  {round.challengerName} ({round.lastChallengerChoice}) vs {round.answererName} (
-                  {round.lastAnswererChoice})
+                <div className="text-lg font-bold text-red-100/85">
+                  Skor Akhir Suit: {round.challengerName} {round.challengerSuitWins} -{' '}
+                  {round.answererSuitWins} {round.answererName} | Terakhir:{' '}
+                  {round.lastChallengerChoice} vs {round.lastAnswererChoice}
                 </div>
 
                 {round.status === 'ENDED_SECRET' ? (

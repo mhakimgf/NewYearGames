@@ -204,7 +204,8 @@ async function main() {
     assert.equal(decideAck.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
     assert.equal(decideAck.data!.anjing!.activeRound!.challengerPlayerId, pC.id);
 
-    // 5. Suit Draw (BATU vs BATU) -> Rematch -> B wins (GUNTING vs BATU) -> ENDED_SECRET!
+    // 5. Suit Race-to-3:
+    // Clash 1: Draw (BATU vs BATU) -> 0-0, attempt 2, SUIT_DUEL
     assert.equal(
       (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'BATU' })).ok,
       true
@@ -217,18 +218,70 @@ async function main() {
     assert.equal(drawAck.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
     assert.equal(drawAck.data!.anjing!.activeRound!.lastSuitOutcome, 'DRAW');
     assert.equal(drawAck.data!.anjing!.activeRound!.suitAttempt, 2);
+    assert.equal(drawAck.data!.anjing!.activeRound!.challengerSuitWins, 0);
+    assert.equal(drawAck.data!.anjing!.activeRound!.answererSuitWins, 0);
 
+    // Clash 2: Challenger C wins (KERTAS vs BATU) -> 1-0, attempt 3, SUIT_DUEL
     assert.equal(
-      (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'GUNTING' }))
-        .ok,
+      (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'KERTAS' })).ok,
+      true
+    );
+    const cPoint1Ack = await emitAck<RoomStateDTO>(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId: round1Id,
+      choice: 'BATU',
+    });
+    assert.equal(cPoint1Ack.ok, true);
+    assert.equal(cPoint1Ack.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
+    assert.equal(cPoint1Ack.data!.anjing!.activeRound!.lastSuitOutcome, 'CHALLENGER_WON');
+    assert.equal(cPoint1Ack.data!.anjing!.activeRound!.suitAttempt, 3);
+    assert.equal(cPoint1Ack.data!.anjing!.activeRound!.challengerSuitWins, 1);
+    assert.equal(cPoint1Ack.data!.anjing!.activeRound!.answererSuitWins, 0);
+
+    // Clash 3: Answerer B wins (GUNTING vs BATU) -> 1-1, attempt 4, SUIT_DUEL
+    assert.equal(
+      (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'GUNTING' })).ok,
+      true
+    );
+    const bPoint1Ack = await emitAck<RoomStateDTO>(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId: round1Id,
+      choice: 'BATU',
+    });
+    assert.equal(bPoint1Ack.ok, true);
+    assert.equal(bPoint1Ack.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
+    assert.equal(bPoint1Ack.data!.anjing!.activeRound!.lastSuitOutcome, 'ANSWERER_WON');
+    assert.equal(bPoint1Ack.data!.anjing!.activeRound!.suitAttempt, 4);
+    assert.equal(bPoint1Ack.data!.anjing!.activeRound!.challengerSuitWins, 1);
+    assert.equal(bPoint1Ack.data!.anjing!.activeRound!.answererSuitWins, 1);
+
+    // Clash 4: Answerer B wins (KERTAS vs GUNTING) -> 1-2, attempt 5, SUIT_DUEL
+    assert.equal(
+      (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'KERTAS' })).ok,
+      true
+    );
+    const bPoint2Ack = await emitAck<RoomStateDTO>(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId: round1Id,
+      choice: 'GUNTING',
+    });
+    assert.equal(bPoint2Ack.ok, true);
+    assert.equal(bPoint2Ack.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
+    assert.equal(bPoint2Ack.data!.anjing!.activeRound!.lastSuitOutcome, 'ANSWERER_WON');
+    assert.equal(bPoint2Ack.data!.anjing!.activeRound!.suitAttempt, 5);
+    assert.equal(bPoint2Ack.data!.anjing!.activeRound!.challengerSuitWins, 1);
+    assert.equal(bPoint2Ack.data!.anjing!.activeRound!.answererSuitWins, 2);
+
+    // Clash 5: Answerer B wins (BATU vs KERTAS) -> 1-3, ENDED_SECRET!
+    assert.equal(
+      (await emitAck(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round1Id, choice: 'BATU' })).ok,
       true
     );
     const bWinAck = await emitAck<RoomStateDTO>(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
       roundId: round1Id,
-      choice: 'BATU',
+      choice: 'KERTAS',
     });
     assert.equal(bWinAck.ok, true);
     assert.equal(bWinAck.data!.anjing!.activeRound!.status, 'ENDED_SECRET');
+    assert.equal(bWinAck.data!.anjing!.activeRound!.challengerSuitWins, 1);
+    assert.equal(bWinAck.data!.anjing!.activeRound!.answererSuitWins, 3);
     assert.equal(bWinAck.data!.anjing!.activeRound!.questionRevealed, false);
     assert.equal(bWinAck.data!.anjing!.activeRound!.revealedQuestionText, null);
 
@@ -282,18 +335,46 @@ async function main() {
       true
     );
 
-    // B (challenger) picks KERTAS, C (answerer) picks BATU -> CHALLENGER_WON -> Question Revealed!
+    // B (challenger) beats C 3-0 (1-0 -> 2-0 -> 3-0) -> ENDED_REVEALED!
     assert.equal(
       (await emitAck(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round2Id, choice: 'KERTAS' }))
         .ok,
       true
     );
-    const revealAck = await emitAck<RoomStateDTO>(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+    const r2p1 = await emitAck<RoomStateDTO>(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
       roundId: round2Id,
       choice: 'BATU',
     });
+    assert.equal(r2p1.ok, true);
+    assert.equal(r2p1.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
+    assert.equal(r2p1.data!.anjing!.activeRound!.challengerSuitWins, 1);
+
+    assert.equal(
+      (await emitAck(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round2Id, choice: 'BATU' }))
+        .ok,
+      true
+    );
+    const r2p2 = await emitAck<RoomStateDTO>(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId: round2Id,
+      choice: 'GUNTING',
+    });
+    assert.equal(r2p2.ok, true);
+    assert.equal(r2p2.data!.anjing!.activeRound!.status, 'SUIT_DUEL');
+    assert.equal(r2p2.data!.anjing!.activeRound!.challengerSuitWins, 2);
+
+    assert.equal(
+      (await emitAck(sockB, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, { roundId: round2Id, choice: 'GUNTING' }))
+        .ok,
+      true
+    );
+    const revealAck = await emitAck<RoomStateDTO>(sockC, SOCKET_EVENTS.ANJING_SUBMIT_SUIT, {
+      roundId: round2Id,
+      choice: 'KERTAS',
+    });
     assert.equal(revealAck.ok, true);
     assert.equal(revealAck.data!.anjing!.activeRound!.status, 'ENDED_REVEALED');
+    assert.equal(revealAck.data!.anjing!.activeRound!.challengerSuitWins, 3);
+    assert.equal(revealAck.data!.anjing!.activeRound!.answererSuitWins, 0);
     assert.equal(revealAck.data!.anjing!.activeRound!.questionRevealed, true);
     assert.equal(revealAck.data!.anjing!.activeRound!.revealedQuestionText, secretQ2);
 

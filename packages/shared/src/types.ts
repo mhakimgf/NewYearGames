@@ -42,6 +42,9 @@ export interface AnjingRoundPublicDTO {
   challengerPlayerId: string | null;
   challengerName: string | null;
   suitAttempt: number;
+  suitTargetWins: number;
+  challengerSuitWins: number;
+  answererSuitWins: number;
   challengerPicked: boolean;
   answererPicked: boolean;
   lastChallengerChoice: SuitChoice | null;

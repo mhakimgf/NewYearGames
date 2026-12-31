@@ -205,6 +205,8 @@ model AnjingRound {
   answerTargetPlayerId String?
   challengerPlayerId   String?
   suitAttempt          Int               @default(1)
+  challengerSuitWins   Int               @default(0)
+  answererSuitWins     Int               @default(0)
   challengerSuitChoice SuitChoice?
   answererSuitChoice   SuitChoice?
   lastChallengerChoice SuitChoice?
