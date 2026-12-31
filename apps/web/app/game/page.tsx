@@ -205,20 +205,32 @@ function GamePageContent() {
       playVotingClosed();
       playDrumroll();
     } else if (r.status === 'REVEALED') {
-      playRevealFanfare();
+      playRevealFanfare(Boolean(r.result?.isTie));
       triggerHaptic([35, 30, 60]);
     }
   }, [state]);
 
   const activeRound = state?.activeRound ?? null;
   const isDanger = state?.gameType === 'GAME_ANJING';
+  const anjingStatus = state?.anjing?.activeRound?.status;
+  const suitIntensity = state?.anjing?.activeRound?.suitAttempt ?? 1;
+  const bgmMode: 'normal' | 'suit' | 'ducked' =
+    isDanger && anjingStatus === 'SUIT_DUEL'
+      ? 'suit'
+      : activeRound?.status === 'CLOSED' ||
+        activeRound?.status === 'REVEALED' ||
+        (isDanger &&
+          Boolean(
+            anjingStatus &&
+              ['CHALLENGE_OPEN', 'ENDED_SECRET', 'ENDED_REVEALED'].includes(anjingStatus)
+          ))
+      ? 'ducked'
+      : 'normal';
   const showDangerVignette =
     isDanger &&
     Boolean(
-      state?.anjing?.activeRound &&
-        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(
-          state.anjing.activeRound.status
-        )
+      anjingStatus &&
+        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(anjingStatus)
     );
   const confettiKey =
     state?.status === 'FINISHED'
@@ -243,7 +255,7 @@ function GamePageContent() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <BgmControl defaultEnabled={false} compact />
+          <BgmControl defaultEnabled={false} compact mode={bgmMode} suitIntensity={suitIntensity} />
           <SoundToggle />
           <ConnectionBadge connected={connected} />
         </div>

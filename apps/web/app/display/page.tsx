@@ -25,6 +25,7 @@ import {
   playJoinBlip,
   playRevealFanfare,
   playRoundStart,
+  playVotePop,
   playVotingClosed,
 } from '@/lib/sfx';
 import { getLastRoomCode } from '@/lib/storage';
@@ -41,6 +42,7 @@ function DisplayPageContent() {
   const [error, setError] = useState<string | null>(null);
   const lastSoundKeyRef = useRef<string>('');
   const prevConnectedRef = useRef<number | null>(null);
+  const prevVoteKeyRef = useRef<string>('');
 
   useEffect(() => {
     if (!state) return;
@@ -60,6 +62,18 @@ function DisplayPageContent() {
     }
     const r = state.activeRound;
     if (!r) return;
+
+    if (r.status === 'VOTING') {
+      const voteKey = `${r.id}_${r.votedCount}`;
+      if (prevVoteKeyRef.current && prevVoteKeyRef.current !== voteKey && r.votedCount > 0) {
+        const [prevId, prevCountStr] = prevVoteKeyRef.current.split('_');
+        if (prevId === r.id && r.votedCount > Number(prevCountStr)) {
+          playVotePop(r.votedCount, r.totalPlayers);
+        }
+      }
+      prevVoteKeyRef.current = voteKey;
+    }
+
     const key = `${r.id}_${r.status}`;
     if (lastSoundKeyRef.current === key) return;
     lastSoundKeyRef.current = key;
@@ -69,7 +83,7 @@ function DisplayPageContent() {
       playVotingClosed();
       playDrumroll();
     } else if (r.status === 'REVEALED') {
-      playRevealFanfare();
+      playRevealFanfare(Boolean(r.result?.isTie));
     }
   }, [state]);
 
@@ -170,13 +184,25 @@ function DisplayPageContent() {
 
   const activeRound = state?.activeRound ?? null;
   const isDanger = state?.gameType === 'GAME_ANJING';
+  const anjingStatus = state?.anjing?.activeRound?.status;
+  const suitIntensity = state?.anjing?.activeRound?.suitAttempt ?? 1;
+  const bgmMode: 'normal' | 'suit' | 'ducked' =
+    isDanger && anjingStatus === 'SUIT_DUEL'
+      ? 'suit'
+      : activeRound?.status === 'CLOSED' ||
+        activeRound?.status === 'REVEALED' ||
+        (isDanger &&
+          Boolean(
+            anjingStatus &&
+              ['CHALLENGE_OPEN', 'ENDED_SECRET', 'ENDED_REVEALED'].includes(anjingStatus)
+          ))
+      ? 'ducked'
+      : 'normal';
   const showDangerVignette =
     isDanger &&
     Boolean(
-      state?.anjing?.activeRound &&
-        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(
-          state.anjing.activeRound.status
-        )
+      anjingStatus &&
+        ['CHALLENGE_OPEN', 'SUIT_DUEL', 'ENDED_REVEALED'].includes(anjingStatus)
     );
   const confettiKey =
     state?.status === 'FINISHED'
@@ -231,7 +257,7 @@ function DisplayPageContent() {
             <Users className="h-4 w-4" />
             {state?.connectedCount ?? 0} / {state?.totalPlayers ?? 24}
           </div>
-          <BgmControl defaultEnabled showVolume />
+          <BgmControl defaultEnabled showVolume mode={bgmMode} suitIntensity={suitIntensity} />
           <SoundToggle />
           <ConnectionBadge connected={connected} />
         </div>

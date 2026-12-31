@@ -26,11 +26,16 @@ import {
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { emitWithAck } from '@/lib/socket';
 import {
-  playChallengeHorn,
+  playAskerTurn,
+  playChallengerStepUp,
   playDangerAlarm,
+  playDangerStart,
+  playDuelStart,
+  playFighterLocked,
+  playNextAskerPass,
   playQuestionExposed,
-  playRoundStart,
   playSecretKept,
+  playSecretReceived,
   playSecretSent,
   playSuitDraw,
   playSuitLock,
@@ -72,6 +77,13 @@ export function AnjingPlayerView({
 
   const lastTransitionRef = useRef<string>('');
   const prevPendingCountRef = useRef<number>(0);
+  const enteredRef = useRef<boolean>(false);
+  const prevLocksRef = useRef<{ id: string; attempt: number; c: boolean; a: boolean }>({
+    id: '',
+    attempt: 0,
+    c: false,
+    a: false,
+  });
 
   const attemptKey = round ? `${round.id}_${round.suitAttempt}` : '';
   useEffect(() => {
@@ -88,23 +100,40 @@ export function AnjingPlayerView({
   }, [round?.id]);
 
   useEffect(() => {
-    if (!round) return;
+    if (!round) {
+      if (!enteredRef.current) {
+        enteredRef.current = true;
+        playDangerStart();
+      }
+      return;
+    }
+    enteredRef.current = true;
+
     const transitionKey = `${round.id}_${round.status}_${round.suitAttempt}_${round.lastSuitOutcome ?? ''}`;
     if (lastTransitionRef.current !== transitionKey) {
       lastTransitionRef.current = transitionKey;
+      prevPendingCountRef.current = round.challenges.filter((c) => c.status === 'PENDING').length;
+
       if (round.status === 'WRITING_QUESTION') {
-        playRoundStart();
+        if (round.roundNumber >= 2) playNextAskerPass();
+        playAskerTurn();
+        if (round.askerPlayerId === playerId) triggerHaptic([20, 20, 35]);
       } else if (round.status === 'WAITING_ANSWER') {
-        playSecretSent();
+        if (round.answererPlayerId === playerId) {
+          playSecretReceived();
+          triggerHaptic([30, 30, 45]);
+        } else {
+          playSecretSent();
+        }
       } else if (round.status === 'CHALLENGE_OPEN') {
         playDangerAlarm();
         triggerHaptic([25, 25, 45]);
       } else if (round.status === 'SUIT_DUEL') {
-        if (round.lastSuitOutcome === 'DRAW') {
+        if (round.lastSuitOutcome === 'DRAW' && round.suitAttempt >= 2) {
           playSuitDraw();
           triggerHaptic([35, 30, 35]);
         } else {
-          playChallengeHorn();
+          playDuelStart();
           triggerHaptic(30);
         }
       } else if (round.status === 'ENDED_SECRET') {
@@ -114,14 +143,29 @@ export function AnjingPlayerView({
         playQuestionExposed();
         triggerHaptic([50, 30, 90]);
       }
+    } else {
+      const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
+      if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
+        playChallengerStepUp();
+      }
+      prevPendingCountRef.current = pendingCount;
     }
 
-    const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
-    if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
-      playChallengeHorn();
+    if (round.status === 'SUIT_DUEL') {
+      const prev = prevLocksRef.current;
+      if (prev.id === round.id && prev.attempt === round.suitAttempt) {
+        if ((!prev.c && round.challengerPicked) || (!prev.a && round.answererPicked)) {
+          playFighterLocked();
+        }
+      }
+      prevLocksRef.current = {
+        id: round.id,
+        attempt: round.suitAttempt,
+        c: round.challengerPicked,
+        a: round.answererPicked,
+      };
     }
-    prevPendingCountRef.current = pendingCount;
-  }, [round]);
+  }, [round, playerId]);
 
   const askCountMap = useMemo(
     () => new Map(anjing.askerStats.map((s) => [s.playerId, s.askCount])),
@@ -558,8 +602,10 @@ export function AnjingPlayerView({
         <section className="danger-card overflow-hidden rounded-3xl text-center">
           <div className="danger-stripe h-2 w-full" />
           <div className="space-y-4 p-4 sm:p-5">
-            <div className="text-xs font-bold uppercase tracking-widest text-orange-300">
-              Duel Suit Berbahaya (Percobaan #{round.suitAttempt})
+            <div className="inline-block rounded-full border border-red-500/60 bg-red-600/20 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-orange-300">
+              {round.suitAttempt >= 2
+                ? `DUEL OVERDRIVE x${round.suitAttempt}!`
+                : `Duel Suit Berbahaya (Percobaan #${round.suitAttempt})`}
             </div>
             <div className="animate-heartbeat font-arcade text-sm text-red-400 sm:text-lg">
               {round.challengerName} VS {round.answererName}

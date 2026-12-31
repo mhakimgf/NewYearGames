@@ -6,3 +6,5 @@ dist
 .pgdata
 *.log
 npm-debug.log*
+.agents/output/*.mp4
+.agents/output/*.webm

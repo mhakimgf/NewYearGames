@@ -17,7 +17,8 @@
     "typecheck": "npm run build:packages && npm run typecheck --workspace=@sipaling/server && npm run typecheck --workspace=@sipaling/web",
     "verify:core": "tsx apps/server/src/scripts/verify-core.ts",
     "verify:24": "tsx apps/server/src/scripts/verify-24players.ts",
-    "verify:anjing": "tsx apps/server/src/scripts/verify-anjing.ts"
+    "verify:anjing": "tsx apps/server/src/scripts/verify-anjing.ts",
+    "sim:bots": "tsx apps/server/src/scripts/sim-bots.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -27,6 +28,7 @@
     "dotenv": "^16.4.7"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.1",
     "prisma": "^6.5.0",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"

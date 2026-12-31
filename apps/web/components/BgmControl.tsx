@@ -1,18 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Music, VolumeX } from 'lucide-react';
+import { Music, Swords, VolumeX } from 'lucide-react';
+import { startSuitBgm, stopSuitBgm, updateSuitBgm } from '@/lib/sfx';
 
 interface BgmControlProps {
   defaultEnabled?: boolean;
   showVolume?: boolean;
   compact?: boolean;
+  mode?: 'normal' | 'suit' | 'ducked';
+  suitIntensity?: number;
 }
 
 export function BgmControl({
   defaultEnabled = false,
   showVolume = false,
   compact = false,
+  mode = 'normal',
+  suitIntensity = 1,
 }: BgmControlProps) {
   const storageKey = defaultEnabled ? 'sipaling_v1_bgm_display' : 'sipaling_v1_bgm_mobile';
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -46,15 +51,10 @@ export function BgmControl({
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.pause();
+      stopSuitBgm();
       audioRef.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
-  }, [volume]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -62,9 +62,21 @@ export function BgmControl({
 
     if (!enabled) {
       audio.pause();
+      stopSuitBgm();
       setPlaying(false);
       return;
     }
+
+    if (mode === 'suit') {
+      audio.pause();
+      startSuitBgm(volume * 0.9, suitIntensity);
+      updateSuitBgm(volume * 0.9, suitIntensity);
+      setPlaying(true);
+      return;
+    }
+
+    stopSuitBgm();
+    audio.volume = mode === 'ducked' ? Math.max(0.04, volume * 0.25) : volume;
 
     let cancelled = false;
     const tryPlay = () => {
@@ -89,7 +101,7 @@ export function BgmControl({
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [enabled]);
+  }, [enabled, mode, volume, suitIntensity]);
 
   const toggle = () => {
     const next = !enabled;
@@ -98,10 +110,17 @@ export function BgmControl({
       localStorage.setItem(storageKey, next ? '1' : '0');
     }
     const audio = audioRef.current;
-    if (audio && next) {
+    if (!next) {
+      audio?.pause();
+      stopSuitBgm();
+    } else if (mode === 'suit') {
+      startSuitBgm(volume * 0.9, suitIntensity);
+    } else if (audio) {
       audio.play().catch(() => undefined);
     }
   };
+
+  const isSuit = enabled && mode === 'suit';
 
   return (
     <div className="inline-flex items-center gap-1.5">
@@ -111,20 +130,36 @@ export function BgmControl({
         title={enabled ? 'Matikan Musik Latar' : 'Nyalakan Musik Latar'}
         aria-label={enabled ? 'Matikan Musik Latar' : 'Nyalakan Musik Latar'}
         className={`pixel-btn inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-          enabled
+          isSuit
+            ? 'border-red-400 bg-red-600/30 text-red-200 shadow-danger-red animate-pulse'
+            : enabled
             ? playing
               ? 'border-arcade-blue/60 bg-arcade-blue/20 text-arcade-blue'
               : 'border-arcade-yellow/60 bg-arcade-yellow/15 text-arcade-yellow animate-pulse'
             : 'border-white/20 bg-arcade-bg/80 text-white/55 hover:text-white'
         }`}
       >
-        {enabled ? <Music className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+        {isSuit ? (
+          <Swords className="h-3.5 w-3.5 text-orange-300" />
+        ) : enabled ? (
+          <Music className="h-3.5 w-3.5" />
+        ) : (
+          <VolumeX className="h-3.5 w-3.5" />
+        )}
         {!compact && (
           <span className="hidden sm:inline">
-            {enabled ? (playing ? 'BGM On' : 'Tap untuk Musik') : 'BGM Off'}
+            {isSuit
+              ? suitIntensity >= 2
+                ? `SUIT BGM x${suitIntensity}`
+                : 'SUIT BGM'
+              : enabled
+              ? playing
+                ? 'BGM On'
+                : 'Tap untuk Musik'
+              : 'BGM Off'}
           </span>
         )}
-        {compact && <span>{enabled ? (playing ? 'BGM' : 'Tap') : 'BGM'}</span>}
+        {compact && <span>{isSuit ? 'SUIT!' : enabled ? (playing ? 'BGM' : 'Tap') : 'BGM'}</span>}
       </button>
 
       {showVolume && enabled && (

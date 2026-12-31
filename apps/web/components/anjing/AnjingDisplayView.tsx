@@ -5,10 +5,14 @@ import { AlertTriangle, Eye, Flame, Lock, Shield, Swords } from 'lucide-react';
 import type { AnjingStateDTO } from '@sipaling/shared';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import {
-  playChallengeHorn,
+  playAskerTurn,
+  playChallengerStepUp,
   playDangerAlarm,
+  playDangerStart,
+  playDuelStart,
+  playFighterLocked,
+  playNextAskerPass,
   playQuestionExposed,
-  playRoundStart,
   playSecretKept,
   playSecretSent,
   playSuitDraw,
@@ -22,36 +26,69 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
   const round = anjing.activeRound;
   const lastTransitionRef = useRef<string>('');
   const prevPendingCountRef = useRef<number>(0);
+  const enteredRef = useRef<boolean>(false);
+  const prevLocksRef = useRef<{ id: string; attempt: number; c: boolean; a: boolean }>({
+    id: '',
+    attempt: 0,
+    c: false,
+    a: false,
+  });
 
   useEffect(() => {
-    if (!round) return;
+    if (!round) {
+      if (!enteredRef.current) {
+        enteredRef.current = true;
+        playDangerStart();
+      }
+      return;
+    }
+    enteredRef.current = true;
+
     const key = `${round.id}_${round.status}_${round.suitAttempt}_${round.lastSuitOutcome ?? ''}`;
     if (lastTransitionRef.current !== key) {
       lastTransitionRef.current = key;
+      prevPendingCountRef.current = round.challenges.filter((c) => c.status === 'PENDING').length;
+
       if (round.status === 'WRITING_QUESTION') {
-        playRoundStart();
+        if (round.roundNumber >= 2) playNextAskerPass();
+        playAskerTurn();
       } else if (round.status === 'WAITING_ANSWER') {
         playSecretSent();
       } else if (round.status === 'CHALLENGE_OPEN') {
         playDangerAlarm();
       } else if (round.status === 'SUIT_DUEL') {
-        if (round.lastSuitOutcome === 'DRAW') {
+        if (round.lastSuitOutcome === 'DRAW' && round.suitAttempt >= 2) {
           playSuitDraw();
         } else {
-          playChallengeHorn();
+          playDuelStart();
         }
       } else if (round.status === 'ENDED_SECRET') {
         playSecretKept();
       } else if (round.status === 'ENDED_REVEALED') {
         playQuestionExposed();
       }
+    } else {
+      const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
+      if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
+        playChallengerStepUp();
+      }
+      prevPendingCountRef.current = pendingCount;
     }
 
-    const pendingCount = round.challenges.filter((c) => c.status === 'PENDING').length;
-    if (pendingCount > prevPendingCountRef.current && round.status === 'CHALLENGE_OPEN') {
-      playChallengeHorn();
+    if (round.status === 'SUIT_DUEL') {
+      const prev = prevLocksRef.current;
+      if (prev.id === round.id && prev.attempt === round.suitAttempt) {
+        if ((!prev.c && round.challengerPicked) || (!prev.a && round.answererPicked)) {
+          playFighterLocked();
+        }
+      }
+      prevLocksRef.current = {
+        id: round.id,
+        attempt: round.suitAttempt,
+        c: round.challengerPicked,
+        a: round.answererPicked,
+      };
     }
-    prevPendingCountRef.current = pendingCount;
   }, [round]);
 
   const leastAskers = anjing.askerStats.filter((s) =>
@@ -146,7 +183,7 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                         .map((c) => (
                           <span
                             key={c.id}
-                            className="rounded-full border border-orange-400 bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-200"
+                            className="animate-arcade-pop rounded-full border border-orange-400 bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-200"
                           >
                             Penantang: {c.requesterName}
                           </span>
@@ -159,8 +196,10 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
 
             {round.status === 'SUIT_DUEL' && (
               <div className="mt-8 space-y-6">
-                <div className="text-base font-bold uppercase tracking-widest text-orange-300">
-                  DUEL SUIT BERBAHAYA (PERCOBAAN #{round.suitAttempt})
+                <div className="inline-flex items-center gap-2 rounded-full border border-red-500/60 bg-red-600/20 px-4 py-1 text-sm font-extrabold uppercase tracking-widest text-orange-300">
+                  {round.suitAttempt >= 2
+                    ? `DUEL OVERDRIVE x${round.suitAttempt}!`
+                    : `DUEL SUIT BERBAHAYA (PERCOBAAN #${round.suitAttempt})`}
                 </div>
                 <div className="text-lg font-bold text-white">
                   Jawaban {round.answererName}:{' '}
