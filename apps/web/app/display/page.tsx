@@ -226,9 +226,17 @@ function DisplayPageContent() {
       scanlines
       dangerVignette={showDangerVignette}
     />
-    <main className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6">
+    <main
+      className={`relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-6 ${
+        activeRound?.status === 'REVEALED' ? 'py-3.5' : 'py-6'
+      }`}
+    >
       <ConfettiBurst trigger={confettiKey} />
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <header
+        className={`flex flex-wrap items-center justify-between gap-4 ${
+          activeRound?.status === 'REVEALED' ? 'mb-3' : 'mb-6'
+        }`}
+      >
         <div className="flex items-center gap-4">
           <span
             className={`font-arcade text-xl sm:text-2xl ${
@@ -340,13 +348,23 @@ function DisplayPageContent() {
 
       {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && activeRound && (
         <section className="flex flex-1 flex-col justify-center gap-6">
-          <div className="pixel-card rounded-3xl p-8 text-center sm:p-10">
+          <div
+            className={`pixel-card rounded-3xl text-center ${
+              activeRound.status === 'REVEALED' ? 'p-4 sm:p-5' : 'p-8 sm:p-10'
+            }`}
+          >
             <div className="inline-flex items-center gap-2 rounded-full border border-arcade-blue/50 bg-arcade-bg px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-arcade-blue">
               Ronde {activeRound.roundNumber} |{' '}
               {CATEGORY_LABEL_MAP[activeRound.questionCategory] ?? activeRound.questionCategory}
             </div>
 
-            <h1 className="mt-6 text-3xl font-extrabold leading-tight text-white sm:text-5xl">
+            <h1
+              className={`font-extrabold leading-tight text-white ${
+                activeRound.status === 'REVEALED'
+                  ? 'mt-2 text-lg sm:text-2xl'
+                  : 'mt-6 text-3xl sm:text-5xl'
+              }`}
+            >
               {activeRound.questionText}
             </h1>
 

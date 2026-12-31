@@ -209,6 +209,15 @@ textarea {
   }
 }
 
+@keyframes barGrowY {
+  0% {
+    transform: scaleY(0);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
 @keyframes sparkDrift {
   0% {
     opacity: 0;
@@ -265,6 +274,11 @@ textarea {
   animation: barGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.animate-bar-grow-y {
+  transform-origin: bottom center;
+  animation: barGrowY 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .arcade-scanlines {
   background-image: repeating-linear-gradient(
     to bottom,
@@ -292,6 +306,7 @@ textarea {
   .animate-clash-left,
   .animate-clash-right,
   .animate-bar-grow,
+  .animate-bar-grow-y,
   .danger-vignette-pulse {
     animation: none !important;
   }

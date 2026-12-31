@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { resolveAvatarUrl } from '@/lib/api';
 
-type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 
 interface PlayerAvatarProps {
   name: string;
@@ -19,6 +19,9 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
   md: 'h-10 w-10 text-sm',
   lg: 'h-14 w-14 text-lg',
   xl: 'h-20 w-20 text-2xl',
+  '2xl': 'h-24 w-24 text-3xl sm:h-32 sm:w-32 sm:text-4xl',
+  '3xl': 'h-28 w-28 text-4xl sm:h-40 sm:w-40 sm:text-5xl',
+  '4xl': 'h-36 w-36 text-5xl sm:h-52 sm:w-52 sm:text-6xl',
 };
 
 const PALETTES = [

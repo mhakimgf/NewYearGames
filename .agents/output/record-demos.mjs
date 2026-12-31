@@ -49,16 +49,19 @@ function pngChunk(type, data) {
 function makeArcadeAvatarPngBuffer(r, g, b, size = 64) {
   const raw = Buffer.alloc(size * (1 + size * 3));
   for (let y = 0; y < size; y++) {
+    const ny = y / size;
     const rowStart = y * (1 + size * 3);
     raw[rowStart] = 0;
     for (let x = 0; x < size; x++) {
+      const nx = x / size;
       const idx = rowStart + 1 + x * 3;
       const isEye =
-        (x >= 18 && x <= 24 && y >= 20 && y <= 28) ||
-        (x >= 40 && x <= 46 && y >= 20 && y <= 28);
-      const isSmile = y >= 40 && y <= 45 && x >= 19 && x <= 45;
-      const isInner = x >= 12 && x <= 51 && y >= 12 && y <= 51;
-      const isBorder = x < 4 || x >= size - 4 || y < 4 || y >= size - 4;
+        ((nx >= 0.28 && nx <= 0.38) || (nx >= 0.62 && nx <= 0.72)) &&
+        ny >= 0.31 &&
+        ny <= 0.44;
+      const isSmile = ny >= 0.62 && ny <= 0.71 && nx >= 0.29 && nx <= 0.71;
+      const isInner = nx >= 0.18 && nx <= 0.82 && ny >= 0.18 && ny <= 0.82;
+      const isBorder = nx < 0.06 || nx >= 0.94 || ny < 0.06 || ny >= 0.94;
       if (isBorder) {
         raw[idx] = 255;
         raw[idx + 1] = 230;
@@ -380,10 +383,10 @@ async function recordSiPalingDemo(browser, createdRooms) {
     await sleep(600);
   }
 
-  // Wait for final countdown ticks -> VOTING DITUTUP -> auto-reveal + confetti + fanfare
-  await sleep(6500);
+  // Wait for final countdown ticks -> Phase 1 Giant Tied Winners -> Phase 2 Skewed-Right Chart
+  await sleep(10000);
 
-  // Round 2 (6s timer, clear Top-3 Podium: 10-6-4-2-1-1!)
+  // Round 2 (6s timer, clear Top-3 Podium: 10-6-4-2-1-1 -> Phase 1 + Phase 2!)
   const r2 = await emitAck(hostSock, 'game:round_start', { durationSeconds: 6 });
   const r2Id = r2.data.activeRound.id;
   await sleep(1200);
@@ -403,7 +406,7 @@ async function recordSiPalingDemo(browser, createdRooms) {
       })
     )
   );
-  await sleep(8000);
+  await sleep(12500);
 
   // SI PALING AWARDS 2027
   await emitAck(hostSock, 'game:finish');
@@ -659,8 +662,8 @@ async function recordMobileHpDemo(browser, createdRooms) {
     )
   );
 
-  // Wait for auto-close + auto-reveal on mobile
-  await sleep(8200);
+  // Wait for auto-close + Phase 1 Winner Hero + Phase 2 Chart on mobile
+  await sleep(12000);
 
   // Reset to lobby -> switch to GAME ANJING -> auto-transitions mobile straight to Dark Crimson Danger Mode!
   await emitAck(hostSock, 'host:reset_game');

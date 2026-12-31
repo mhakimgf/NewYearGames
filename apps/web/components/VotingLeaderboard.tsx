@@ -1,6 +1,7 @@
 'use client';
 
-import { Crown, Medal, Trophy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BarChart3, ChevronDown, ChevronUp, Crown, Trophy } from 'lucide-react';
 import type { RoundRankingEntry, RoundResultDTO } from '@sipaling/shared';
 import { PlayerAvatar } from '@/components/PlayerAvatar';
 
@@ -12,12 +13,10 @@ interface VotingLeaderboardProps {
 interface RankedEntry extends RoundRankingEntry {
   rank: number;
   pct: number;
-  barPct: number;
 }
 
 function computeRankedEntries(result: RoundResultDTO): RankedEntry[] {
   const total = Math.max(0, result.totalVotes);
-  const topVotes = Math.max(1, result.winnerVoteCount);
   let prevRank = 1;
 
   return result.rankings.map((entry, idx) => {
@@ -25,25 +24,41 @@ function computeRankedEntries(result: RoundResultDTO): RankedEntry[] {
       idx > 0 && result.rankings[idx - 1].votes === entry.votes ? prevRank : idx + 1;
     prevRank = rank;
     const pct = total > 0 ? Math.round((entry.votes / total) * 100) : 0;
-    const barPct = Math.round((entry.votes / topVotes) * 100);
-    return { ...entry, rank, pct, barPct };
+    return { ...entry, rank, pct };
   });
 }
 
-function getRankBadgeClass(rank: number): string {
-  if (rank === 1) return 'border-arcade-yellow bg-arcade-yellow text-arcade-bg';
-  if (rank === 2) return 'border-slate-300 bg-slate-200 text-slate-900';
-  if (rank === 3) return 'border-amber-500 bg-amber-600/90 text-white';
-  return 'border-arcade-purple/50 bg-arcade-surface text-arcade-blue';
+function getColumnBarGradient(rank: number): string {
+  if (rank === 2) {
+    return 'bg-gradient-to-t from-sky-600 via-arcade-blue to-cyan-300 shadow-[0_0_16px_rgba(56,189,248,0.45)]';
+  }
+  if (rank === 3) {
+    return 'bg-gradient-to-t from-violet-700 via-arcade-purple to-sky-400 shadow-[0_0_14px_rgba(167,139,250,0.4)]';
+  }
+  return 'bg-gradient-to-t from-indigo-900 via-arcade-purple/80 to-indigo-400';
 }
 
 export function VotingLeaderboard({ result, variant }: VotingLeaderboardProps) {
   const isDisplay = variant === 'display';
   const ranked = computeRankedEntries(result);
+  const runnerUpsCount = ranked.filter((r) => r.rank > 1).length;
+
+  const [phase, setPhase] = useState<'winner' | 'chart'>('winner');
+
+  useEffect(() => {
+    setPhase('winner');
+    if (runnerUpsCount === 0) return;
+
+    const timer = setTimeout(() => {
+      setPhase('chart');
+    }, 3500);
+
+    return () => clearTimeout(timer);
+  }, [result.roundId, runnerUpsCount]);
 
   if (ranked.length === 0) {
     return (
-      <div className="mt-6 rounded-3xl border-2 border-arcade-purple/40 bg-arcade-bg/90 p-6 text-center">
+      <div className="mt-6 p-6 text-center">
         <Trophy className="mx-auto h-10 w-10 text-arcade-purple/70" />
         <p className="mt-3 text-base font-bold text-white/80">
           Belum ada vote masuk pada ronde ini.
@@ -52,230 +67,248 @@ export function VotingLeaderboard({ result, variant }: VotingLeaderboardProps) {
     );
   }
 
-  const tiedWinners = ranked.filter((r) => r.rank === 1);
-  const first = ranked[0];
-  const second = ranked[1] ?? null;
-  const third = ranked[2] ?? null;
-  const showPodium = !result.isTie && ranked.length >= 2;
+  const winners = ranked.filter((r) => r.rank === 1);
+  const runnerUps = ranked.filter((r) => r.rank > 1);
+  const first = winners[0];
 
-  return (
-    <div className={isDisplay ? 'mt-6 animate-arcade-pop space-y-6' : 'animate-arcade-pop space-y-4'}>
-      {/* Winner Spotlight or Top-3 Arcade Podium */}
-      <div className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-arcade-yellow/60 bg-arcade-yellow/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-arcade-yellow">
-          <Crown className="h-3.5 w-3.5" />
-          {result.isTie ? 'SERI! PEMENANG BERSAMA' : 'PEMENANG RONDE INI'}
-        </div>
+  const yMax = runnerUps.length > 0 ? Math.max(2, runnerUps[0].votes) : 2;
+  const yMid = Math.round(yMax / 2);
+  const trackHeightClass = isDisplay ? 'h-48 sm:h-56' : 'h-40';
 
-        {result.isTie ? (
-          <div className="animate-arcade-glow rounded-3xl border-2 border-arcade-yellow bg-arcade-bg/90 p-5 shadow-neon-yellow sm:p-6">
-            <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-8">
-              {tiedWinners.map((winner) => (
+  if (phase === 'winner') {
+    return (
+      <div className={isDisplay ? 'mt-4 animate-arcade-pop space-y-5' : 'animate-arcade-pop space-y-4'}>
+        {/* Phase 1: Borderless Giant PP + Giant Name Winner Spotlight */}
+        <div className="space-y-3 text-center">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-arcade-yellow/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-arcade-yellow">
+            <Crown className="h-3.5 w-3.5" />
+            {result.isTie ? 'SERI! PEMENANG BERSAMA' : 'PEMENANG RONDE INI'}
+          </div>
+
+          {winners.length === 1 ? (
+            <div className="flex flex-col items-center py-2 text-center sm:py-4">
+              <div className="relative pt-3">
+                <div className="pointer-events-none absolute inset-0 scale-110 rounded-full bg-arcade-yellow/25 blur-2xl" />
+                <Crown
+                  className={`relative mx-auto -mb-2 animate-bounce text-arcade-yellow drop-shadow ${
+                    isDisplay ? 'h-10 w-10 sm:h-12 sm:w-12' : 'h-8 w-8'
+                  }`}
+                />
+                <PlayerAvatar
+                  name={first.name}
+                  avatarUrl={first.avatarUrl}
+                  size={isDisplay ? '4xl' : '3xl'}
+                  className="relative border-4 border-arcade-yellow shadow-neon-yellow"
+                />
+              </div>
+              <div
+                className={`mt-4 break-words font-arcade leading-tight text-arcade-yellow drop-shadow-[0_0_24px_rgba(255,230,109,0.5)] ${
+                  isDisplay ? 'text-4xl sm:text-6xl' : 'text-3xl'
+                }`}
+              >
+                {first.name}
+              </div>
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-arcade-yellow/15 px-4 py-1 text-sm font-extrabold text-white sm:text-base">
+                {first.votes} SUARA ({first.pct}%)
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-8 py-2 sm:gap-14 sm:py-4">
+              {winners.map((winner) => (
                 <div key={winner.playerId} className="flex flex-col items-center gap-2">
-                  <div className="relative">
-                    <Crown className="absolute -top-4 left-1/2 h-5 w-5 -translate-x-1/2 text-arcade-yellow drop-shadow" />
+                  <div className="relative pt-2">
+                    <div className="pointer-events-none absolute inset-0 scale-110 rounded-full bg-arcade-yellow/20 blur-2xl" />
+                    <Crown
+                      className={`relative mx-auto -mb-1.5 animate-bounce text-arcade-yellow drop-shadow ${
+                        isDisplay ? 'h-8 w-8' : 'h-6 w-6'
+                      }`}
+                    />
                     <PlayerAvatar
                       name={winner.name}
                       avatarUrl={winner.avatarUrl}
-                      size={isDisplay ? 'xl' : 'lg'}
-                      className="border-arcade-yellow shadow-neon-yellow"
+                      size={isDisplay ? (winners.length <= 2 ? '3xl' : '2xl') : '2xl'}
+                      className="relative border-4 border-arcade-yellow shadow-neon-yellow"
                     />
                   </div>
-                  <div className={isDisplay ? 'font-arcade text-xl text-arcade-yellow' : 'font-arcade text-sm text-arcade-yellow'}>
+                  <div
+                    className={`mt-2 font-arcade leading-tight text-arcade-yellow drop-shadow-[0_0_20px_rgba(255,230,109,0.45)] ${
+                      isDisplay ? 'text-3xl sm:text-5xl' : 'text-xl'
+                    }`}
+                  >
                     {winner.name}
                   </div>
-                  <div className="text-xs font-bold text-white/85">
+                  <div className="rounded-full bg-arcade-yellow/15 px-3.5 py-0.5 text-xs font-extrabold text-white sm:text-sm">
                     {winner.votes} suara ({winner.pct}%)
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-        ) : showPodium ? (
-          <div
-            className={`mx-auto grid items-end gap-2 sm:gap-3 ${
-              isDisplay ? 'max-w-3xl grid-cols-3 pt-4' : 'grid-cols-3 pt-3'
-            }`}
-          >
-            {/* #2 Silver */}
-            <div className="flex flex-col items-center">
-              <div className="mb-1 inline-flex items-center gap-1 rounded-full border border-slate-300/70 bg-slate-200/15 px-2 py-0.5 text-[10px] font-extrabold text-slate-200 sm:text-xs">
-                <Medal className="h-3 w-3" />
-                #{second!.rank}
-              </div>
-              <PlayerAvatar
-                name={second!.name}
-                avatarUrl={second!.avatarUrl}
-                size={isDisplay ? 'lg' : 'md'}
-                className="border-slate-300"
-              />
-              <div
-                className={`mt-2 flex w-full flex-col items-center justify-center rounded-t-2xl border-2 border-b-0 border-slate-300/60 bg-slate-300/15 px-1.5 ${
-                  isDisplay ? 'min-h-[100px] py-3' : 'min-h-[76px] py-2'
-                }`}
-              >
-                <div className={`w-full truncate font-extrabold text-white ${isDisplay ? 'text-base' : 'text-xs'}`}>
-                  {second!.name}
-                </div>
-                <div className="text-[11px] font-bold text-slate-200">
-                  {second!.votes} suara ({second!.pct}%)
-                </div>
-              </div>
-            </div>
+          )}
+        </div>
 
-            {/* #1 Gold Champion */}
-            <div className="flex flex-col items-center">
-              <Crown className={`mb-1 text-arcade-yellow animate-bounce ${isDisplay ? 'h-7 w-7' : 'h-5 w-5'}`} />
-              <PlayerAvatar
-                name={first.name}
-                avatarUrl={first.avatarUrl}
-                size={isDisplay ? 'xl' : 'lg'}
-                className="border-arcade-yellow shadow-neon-yellow"
-              />
-              <div
-                className={`animate-arcade-glow mt-2 flex w-full flex-col items-center justify-center rounded-t-2xl border-2 border-b-0 border-arcade-yellow bg-arcade-yellow/20 px-1.5 shadow-neon-yellow ${
-                  isDisplay ? 'min-h-[132px] py-4' : 'min-h-[96px] py-2.5'
-                }`}
-              >
-                <div className={`w-full truncate font-arcade text-arcade-yellow ${isDisplay ? 'text-base sm:text-lg' : 'text-[11px]'}`}>
-                  {first.name}
-                </div>
-                <div className={`mt-1 font-extrabold text-white ${isDisplay ? 'text-sm' : 'text-[11px]'}`}>
-                  {first.votes} suara ({first.pct}%)
-                </div>
-              </div>
+        {/* Minimized Chart Pill */}
+        <div className="flex justify-center pt-1">
+          {runnerUps.length === 0 ? (
+            <div className="rounded-full bg-arcade-bg/70 px-4 py-1.5 text-xs font-bold text-arcade-blue sm:text-sm">
+              Sapu bersih! 100% suara untuk pemenang!
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPhase('chart')}
+              className="pixel-btn mx-auto inline-flex items-center gap-3 rounded-full bg-arcade-bg/70 px-4 py-2 text-xs font-bold text-arcade-blue transition hover:bg-arcade-bg sm:text-sm"
+            >
+              <BarChart3 className="h-4 w-4 text-arcade-yellow" />
+              <span>
+                Grafik Voting (#2 - #{runnerUps[runnerUps.length - 1].rank})
+              </span>
+              <span className="inline-flex h-3.5 items-end gap-0.5" aria-hidden="true">
+                <span className="h-3.5 w-1 rounded-t bg-arcade-blue" />
+                <span className="h-2.5 w-1 rounded-t bg-arcade-purple" />
+                <span className="h-1.5 w-1 rounded-t bg-indigo-400" />
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-arcade-yellow">
+                Buka Grafik
+                <ChevronUp className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
-            {/* #3 Bronze */}
-            {third ? (
-              <div className="flex flex-col items-center">
-                <div className="mb-1 inline-flex items-center gap-1 rounded-full border border-amber-500/70 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 sm:text-xs">
-                  <Medal className="h-3 w-3" />
-                  #{third.rank}
-                </div>
-                <PlayerAvatar
-                  name={third.name}
-                  avatarUrl={third.avatarUrl}
-                  size={isDisplay ? 'lg' : 'md'}
-                  className="border-amber-500"
-                />
-                <div
-                  className={`mt-2 flex w-full flex-col items-center justify-center rounded-t-2xl border-2 border-b-0 border-amber-500/60 bg-amber-600/15 px-1.5 ${
-                    isDisplay ? 'min-h-[82px] py-2.5' : 'min-h-[64px] py-2'
-                  }`}
-                >
-                  <div className={`w-full truncate font-extrabold text-white ${isDisplay ? 'text-base' : 'text-xs'}`}>
-                    {third.name}
-                  </div>
-                  <div className="text-[11px] font-bold text-amber-200">
-                    {third.votes} suara ({third.pct}%)
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div />
-            )}
-          </div>
-        ) : (
-          <div className="animate-arcade-glow mx-auto max-w-md rounded-3xl border-2 border-arcade-yellow bg-arcade-bg/90 p-6 shadow-neon-yellow">
-            <Crown className="mx-auto mb-2 h-6 w-6 text-arcade-yellow" />
-            <PlayerAvatar
-              name={first.name}
-              avatarUrl={first.avatarUrl}
-              size={isDisplay ? 'xl' : 'lg'}
-              className="border-arcade-yellow shadow-neon-yellow"
-            />
-            <div className={`mt-3 font-arcade text-arcade-yellow ${isDisplay ? 'text-3xl' : 'text-xl'}`}>
-              {first.name}
-            </div>
-            <div className="mt-1.5 text-sm font-bold text-white">
-              {first.votes} suara (Total {result.totalVotes} vote)
-            </div>
-          </div>
-        )}
+  /* Phase 2: Minimized Winner Strip + Full Borderless Skewed-Right Bar Chart */
+  return (
+    <div className={isDisplay ? 'mt-3 animate-arcade-pop space-y-4' : 'animate-arcade-pop space-y-4'}>
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setPhase('winner')}
+          className="pixel-btn mx-auto inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full bg-arcade-yellow/15 px-4 py-1.5 transition hover:bg-arcade-yellow/25 sm:px-5 sm:py-2"
+        >
+          <Crown className="h-4 w-4 shrink-0 text-arcade-yellow" />
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-arcade-yellow sm:text-xs">
+            JUARA #1
+          </span>
+          <span className="flex -space-x-1.5">
+            {winners.slice(0, 3).map((w) => (
+              <PlayerAvatar
+                key={w.playerId}
+                name={w.name}
+                avatarUrl={w.avatarUrl}
+                size="sm"
+                className="border-arcade-yellow ring-2 ring-arcade-bg"
+                decorative
+              />
+            ))}
+          </span>
+          <span className="text-sm font-extrabold text-white sm:text-base">
+            {winners.map((w) => w.name).join(' & ')}
+          </span>
+          <span className="rounded-full bg-arcade-bg/75 px-2.5 py-0.5 text-[11px] font-bold text-arcade-yellow sm:text-xs">
+            {first.votes} suara ({first.pct}%)
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-white/70">
+            Lihat Pemenang
+            <ChevronDown className="h-3 w-3" />
+          </span>
+        </button>
       </div>
 
-      {/* Full Ranked Leaderboard */}
+      {/* Expanded Borderless Skewed-Right Vertical Column Bar Chart */}
       <div className={isDisplay ? 'mx-auto max-w-4xl text-left' : 'text-left'}>
-        <div className="mb-2.5 flex items-center justify-between border-b border-arcade-purple/30 pb-1.5">
+        <div className="mb-2 flex items-center justify-between border-b border-arcade-purple/30 pb-1.5">
           <div className="inline-flex items-center gap-1.5 font-arcade text-[10px] text-arcade-blue sm:text-xs">
-            <Trophy className="h-3.5 w-3.5 text-arcade-yellow" />
-            LEADERBOARD HASIL VOTING
+            <BarChart3 className="h-3.5 w-3.5 text-arcade-yellow" />
+            GRAFIK LEADERBOARD (#2 KE KANAN)
           </div>
           <span className="text-xs font-bold text-white/75">
             Total {result.totalVotes} suara
           </span>
         </div>
 
-        <div
-          className={`grid gap-2 ${
-            isDisplay && ranked.length > 6 ? 'grid-cols-1 lg:grid-cols-2 lg:gap-2.5' : 'grid-cols-1'
-          }`}
-        >
-          {ranked.map((entry, idx) => (
+        <div className="px-1 py-2 sm:px-2">
+          <div className="flex items-start gap-2">
+            {/* Left Y-axis ticks aligned 1:1 with horizontal gridlines */}
             <div
-              key={entry.playerId}
-              className={`animate-slide-up flex items-center gap-2.5 rounded-2xl border p-2.5 sm:gap-3 sm:p-3 ${
-                entry.rank === 1
-                  ? 'border-arcade-yellow/70 bg-arcade-yellow/10'
-                  : 'border-arcade-purple/35 bg-arcade-bg/85'
-              }`}
-              style={{ animationDelay: `${Math.min(idx, 12) * 60}ms` }}
+              className={`mt-6 flex w-6 shrink-0 flex-col justify-between pr-1.5 text-right text-[10px] font-bold text-white/45 sm:w-8 sm:text-xs ${trackHeightClass}`}
             >
-              <span
-                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-extrabold ${getRankBadgeClass(
-                  entry.rank
-                )}`}
-              >
-                #{entry.rank}
-              </span>
+              <span>{yMax}</span>
+              <span>{yMid}</span>
+              <span>0</span>
+            </div>
 
-              <PlayerAvatar
-                name={entry.name}
-                avatarUrl={entry.avatarUrl}
-                size={isDisplay ? 'md' : 'sm'}
-              />
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      className={`truncate font-bold text-white ${
-                        isDisplay ? 'text-base' : 'text-sm'
-                      }`}
-                    >
-                      {entry.name}
-                    </span>
-                    {entry.rank === 1 && (
-                      <span className="shrink-0 rounded-full bg-arcade-yellow px-1.5 py-0.5 text-[9px] font-extrabold text-arcade-bg">
-                        JUARA
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={`shrink-0 font-bold text-arcade-yellow ${
-                      isDisplay ? 'text-sm' : 'text-xs'
-                    }`}
-                  >
-                    {entry.votes} ({entry.pct}%)
-                  </span>
+            {/* Scrollable bar columns */}
+            <div className="flex-1 overflow-x-auto pb-1">
+              <div className="relative min-w-full w-max">
+                <div
+                  className={`pointer-events-none absolute inset-x-0 top-6 ${trackHeightClass}`}
+                >
+                  <div className="absolute inset-x-0 top-0 border-t border-white/10" />
+                  <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-white/10" />
+                  <div className="absolute inset-x-0 bottom-0 border-b-2 border-arcade-purple/60" />
                 </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-arcade-surface">
-                  <div
-                    className={`animate-bar-grow h-full ${
-                      entry.rank === 1
-                        ? 'bg-gradient-to-r from-arcade-yellow to-amber-300'
-                        : 'bg-gradient-to-r from-arcade-purple to-arcade-blue'
-                    }`}
-                    style={{
-                      width: `${Math.max(4, entry.barPct)}%`,
-                      animationDelay: `${Math.min(idx, 12) * 60 + 100}ms`,
-                    }}
-                  />
+
+                <div className="relative z-10 flex items-end justify-around gap-2 px-2 sm:gap-4">
+                  {runnerUps.map((entry, idx) => {
+                    const heightPct = Math.max(
+                      8,
+                      Math.round((entry.votes / yMax) * 100)
+                    );
+                    return (
+                      <div
+                        key={entry.playerId}
+                        className="flex min-w-[64px] max-w-[120px] flex-1 flex-col items-center sm:min-w-[88px]"
+                      >
+                        <div className={`relative mt-6 w-full ${trackHeightClass}`}>
+                          <div
+                            className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center leading-none"
+                            style={{ bottom: `calc(${heightPct}% + 5px)` }}
+                          >
+                            <span className="text-xs font-extrabold text-arcade-yellow sm:text-sm">
+                              {entry.votes}
+                            </span>
+                            {isDisplay && (
+                              <span className="ml-1 text-[10px] font-semibold text-white/65">
+                                ({entry.pct}%)
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            className={`animate-bar-grow-y absolute inset-x-0 bottom-0 mx-auto w-10 rounded-t-xl sm:w-16 ${getColumnBarGradient(
+                              entry.rank
+                            )}`}
+                            style={{
+                              height: `${heightPct}%`,
+                              animationDelay: `${Math.min(idx, 12) * 55}ms`,
+                            }}
+                          />
+                        </div>
+
+                        <div className="mt-2 flex w-full flex-col items-center gap-1 text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <span className="rounded bg-arcade-surface px-1.5 py-0.5 text-[10px] font-extrabold text-arcade-blue sm:text-xs">
+                              #{entry.rank}
+                            </span>
+                            <PlayerAvatar
+                              name={entry.name}
+                              avatarUrl={entry.avatarUrl}
+                              size={isDisplay ? 'md' : 'sm'}
+                              decorative
+                            />
+                          </div>
+                          <span className="w-full truncate text-xs font-bold text-white sm:text-sm">
+                            {entry.name}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </div>
