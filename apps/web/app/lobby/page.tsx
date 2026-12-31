@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, QrCode, Users } from 'lucide-react';
 import { SOCKET_EVENTS, type RoomStateDTO } from '@sipaling/shared';
 import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import { playJoinBlip } from '@/lib/sfx';
@@ -21,6 +22,7 @@ function LobbyPageContent() {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [myName, setMyName] = useState<string | null>(null);
+  const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [showMobileQr, setShowMobileQr] = useState(false);
   const prevConnectedRef = useRef<number | null>(null);
 
@@ -40,6 +42,7 @@ function LobbyPageContent() {
 
     const session = loadPlayerSession(roomCode);
     setMyName(session?.playerName ?? null);
+    setMyPlayerId(session?.playerId ?? null);
 
     const socket = createArcadeSocket();
 
@@ -96,6 +99,9 @@ function LobbyPageContent() {
   }, [roomCode, router]);
 
   const isDanger = state?.gameType === 'GAME_ANJING';
+  const myPlayer = myPlayerId
+    ? state?.players.find((p) => p.id === myPlayerId) ?? null
+    : null;
 
   return (
     <div className={isDanger ? 'danger-grid-bg relative min-h-[100dvh]' : 'relative min-h-[100dvh]'}>
@@ -123,12 +129,20 @@ function LobbyPageContent() {
           {myName && (
             <div className="pixel-card rounded-2xl p-4 text-center">
               <div className="flex items-center justify-between gap-2 md:block">
-                <div className="text-left md:text-center">
-                  <div className="text-[11px] uppercase tracking-wider text-arcade-purple">
-                    Kamu Masuk Sebagai
-                  </div>
-                  <div className="mt-0.5 text-lg font-extrabold text-arcade-yellow sm:text-xl">
-                    {myName}
+                <div className="flex items-center gap-2.5 text-left md:flex-col md:items-center md:gap-1.5 md:text-center">
+                  <PlayerAvatar
+                    name={myName}
+                    avatarUrl={myPlayer?.avatarUrl}
+                    size="md"
+                    className="border-arcade-yellow"
+                  />
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-arcade-purple">
+                      Kamu Masuk Sebagai
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold text-arcade-yellow sm:text-xl">
+                      {myName}
+                    </div>
                   </div>
                 </div>
                 <span
@@ -186,7 +200,7 @@ function LobbyPageContent() {
             {(state?.players ?? []).map((p) => (
               <div
                 key={p.id}
-                className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold sm:px-3 sm:py-2.5 sm:text-sm ${
+                className={`flex items-center justify-between gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold sm:px-2.5 sm:py-2 sm:text-sm ${
                   p.isConnected
                     ? 'border-emerald-400/50 bg-emerald-500/15 text-white'
                     : p.isClaimed
@@ -194,7 +208,10 @@ function LobbyPageContent() {
                     : 'border-white/10 bg-arcade-bg/60 text-white/45'
                 }`}
               >
-                <span className="truncate">{p.name}</span>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="xs" />
+                  <span className="truncate">{p.name}</span>
+                </div>
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5 ${
                     p.isConnected

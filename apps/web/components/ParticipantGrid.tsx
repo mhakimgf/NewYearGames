@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { PlayerPublic } from '@sipaling/shared';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { playTap, triggerHaptic } from '@/lib/sfx';
 
 interface ParticipantGridProps {
@@ -86,6 +87,13 @@ export function ParticipantGrid({
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </span>
               )}
+              <PlayerAvatar
+                name={player.name}
+                avatarUrl={player.avatarUrl}
+                size="xs"
+                className="mb-1"
+                decorative
+              />
               <span className="w-full truncate text-sm font-bold leading-tight sm:text-base">
                 {player.name}
               </span>

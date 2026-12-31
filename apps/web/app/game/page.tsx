@@ -17,7 +17,9 @@ import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { ParticipantGrid } from '@/components/ParticipantGrid';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { SoundToggle } from '@/components/SoundToggle';
+import { VotingLeaderboard } from '@/components/VotingLeaderboard';
 import { AnjingPlayerView } from '@/components/anjing/AnjingPlayerView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import {
@@ -211,6 +213,7 @@ function GamePageContent() {
   }, [state]);
 
   const activeRound = state?.activeRound ?? null;
+  const myPlayer = playerId ? state?.players.find((p) => p.id === playerId) ?? null : null;
   const isDanger = state?.gameType === 'GAME_ANJING';
   const anjingRound = state?.anjing?.activeRound;
   const anjingStatus = anjingRound?.status;
@@ -255,9 +258,12 @@ function GamePageContent() {
           <div className={`font-arcade text-xs ${isDanger ? 'text-red-400' : 'text-arcade-yellow'}`}>
             {isDanger ? 'GAME ANJING' : 'SI PALING'}
           </div>
-          <div className="truncate text-xs text-white/70">
-            Room <span className={`font-bold ${isDanger ? 'text-orange-300' : 'text-arcade-blue'}`}>{roomCode}</span> |{' '}
-            <span className="font-bold text-white">{playerName}</span>
+          <div className="flex items-center gap-1.5 truncate text-xs text-white/70">
+            <span>
+              Room <span className={`font-bold ${isDanger ? 'text-orange-300' : 'text-arcade-blue'}`}>{roomCode}</span> |
+            </span>
+            <PlayerAvatar name={playerName || 'P'} avatarUrl={myPlayer?.avatarUrl} size="xs" />
+            <span className="truncate font-bold text-white">{playerName}</span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -299,7 +305,11 @@ function GamePageContent() {
           </div>
 
           <div className="space-y-3">
-            {state.awards.map((award, idx) => (
+            {state.awards.map((award, idx) => {
+              const awardWinners = award.winnerPlayerIds
+                .map((id) => state.players.find((p) => p.id === id))
+                .filter((p): p is NonNullable<typeof p> => Boolean(p));
+              return (
               <div
                 key={award.code}
                 className="animate-slide-up rounded-2xl border border-arcade-purple/40 bg-arcade-bg/85 p-4"
@@ -308,12 +318,26 @@ function GamePageContent() {
                 <div className="text-xs font-bold uppercase tracking-wider text-arcade-blue">
                   {award.title}
                 </div>
-                <div className="mt-1 text-lg font-extrabold text-arcade-yellow">
+                {awardWinners.length > 0 && (
+                  <div className="mt-2 flex -space-x-2">
+                    {awardWinners.slice(0, 4).map((winner) => (
+                      <PlayerAvatar
+                        key={winner.id}
+                        name={winner.name}
+                        avatarUrl={winner.avatarUrl}
+                        size="sm"
+                        className="border-arcade-yellow ring-2 ring-arcade-bg"
+                      />
+                    ))}
+                  </div>
+                )}
+                <div className="mt-1.5 text-lg font-extrabold text-arcade-yellow">
                   {award.winnerNames.length > 0 ? award.winnerNames.join(' & ') : 'Belum ada data'}
                 </div>
                 <div className="mt-0.5 text-xs text-white/65">{award.description}</div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -427,36 +451,11 @@ function GamePageContent() {
           )}
 
           {activeRound.status === 'REVEALED' && activeRound.result && (
-            <section className="pixel-card animate-arcade-pop space-y-4 rounded-3xl p-6 text-center">
-              <div className="text-xs font-bold uppercase tracking-widest text-arcade-blue">
-                {activeRound.result.isTie ? 'Seri! Pemenang Bersama' : 'Pemenang Ronde Ini'}
-              </div>
-              <div className="font-arcade text-2xl leading-relaxed text-arcade-yellow">
-                {activeRound.result.winners.length > 0
-                  ? activeRound.result.winners.map((w) => w.name).join(' & ')
-                  : 'Tidak Ada Vote'}
-              </div>
-              <div className="text-sm font-semibold text-white/80">
-                {activeRound.result.winnerVoteCount} suara (dari {activeRound.result.totalVotes} vote masuk)
-              </div>
-
-              {activeRound.result.rankings.length > 0 && (
-                <div className="space-y-2 border-t border-arcade-purple/30 pt-4 text-left">
-                  {activeRound.result.rankings.slice(0, 5).map((entry, idx) => (
-                    <div
-                      key={entry.playerId}
-                      className="animate-slide-up flex items-center justify-between rounded-xl bg-arcade-bg/80 px-3 py-2 text-sm"
-                      style={{ animationDelay: `${idx * 70}ms` }}
-                    >
-                      <span className="font-semibold">
-                        #{idx + 1} {entry.name}
-                      </span>
-                      <span className="font-bold text-arcade-yellow">{entry.votes} suara</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <p className="text-xs text-white/60">Menunggu host lanjut ke ronde berikutnya...</p>
+            <section className="pixel-card space-y-3 rounded-3xl p-4 sm:p-5">
+              <VotingLeaderboard result={activeRound.result} variant="mobile" />
+              <p className="text-center text-xs text-white/60">
+                Menunggu host lanjut ke ronde berikutnya...
+              </p>
             </section>
           )}
         </div>

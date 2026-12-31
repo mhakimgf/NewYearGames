@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { AlertTriangle, Eye, Flame, Lock, Shield, Swords } from 'lucide-react';
-import type { AnjingStateDTO } from '@sipaling/shared';
+import type { AnjingStateDTO, PlayerPublic } from '@sipaling/shared';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import {
   playAskerTurn,
   playChallengerStepUp,
@@ -21,9 +22,10 @@ import {
 
 interface AnjingDisplayViewProps {
   anjing: AnjingStateDTO;
+  players?: PlayerPublic[];
 }
 
-export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
+export function AnjingDisplayView({ anjing, players = [] }: AnjingDisplayViewProps) {
   const round = anjing.activeRound;
   const lastTransitionRef = useRef<string>('');
   const prevPendingCountRef = useRef<number>(0);
@@ -244,9 +246,15 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                 )}
 
                 <div className="mx-auto grid max-w-3xl grid-cols-3 items-center gap-4">
-                  <div className="animate-clash-left rounded-2xl border-2 border-red-500 bg-danger-bg p-5 shadow-danger-red">
+                  <div className="animate-clash-left flex flex-col items-center rounded-2xl border-2 border-red-500 bg-danger-bg p-5 shadow-danger-red">
                     <div className="text-xs uppercase text-red-400">Penantang</div>
-                    <div className="mt-1 font-arcade text-xl text-white">
+                    <PlayerAvatar
+                      name={round.challengerName ?? 'P'}
+                      avatarUrl={players.find((p) => p.id === round.challengerPlayerId)?.avatarUrl}
+                      size="lg"
+                      className="mt-2 border-red-400"
+                    />
+                    <div className="mt-2 font-arcade text-xl text-white">
                       {round.challengerName}
                     </div>
                     <div className="mt-3 flex items-center justify-center gap-2">
@@ -275,9 +283,15 @@ export function AnjingDisplayView({ anjing }: AnjingDisplayViewProps) {
                       {round.challengerSuitWins} - {round.answererSuitWins}
                     </div>
                   </div>
-                  <div className="animate-clash-right rounded-2xl border-2 border-orange-500 bg-danger-bg p-5">
+                  <div className="animate-clash-right flex flex-col items-center rounded-2xl border-2 border-orange-500 bg-danger-bg p-5">
                     <div className="text-xs uppercase text-orange-300">Penjawab</div>
-                    <div className="mt-1 font-arcade text-xl text-white">
+                    <PlayerAvatar
+                      name={round.answererName ?? 'P'}
+                      avatarUrl={players.find((p) => p.id === round.answererPlayerId)?.avatarUrl}
+                      size="lg"
+                      className="mt-2 border-orange-400"
+                    />
+                    <div className="mt-2 font-arcade text-xl text-white">
                       {round.answererName}
                     </div>
                     <div className="mt-3 flex items-center justify-center gap-2">

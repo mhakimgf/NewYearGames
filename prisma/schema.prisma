@@ -94,6 +94,8 @@ model Player {
   isConnected      Boolean  @default(false)
   sessionTokenHash String?
   lastSeenAt       DateTime?
+  avatarData       String?
+  avatarUpdatedAt  DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

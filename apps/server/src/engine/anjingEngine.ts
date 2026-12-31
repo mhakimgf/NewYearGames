@@ -11,7 +11,7 @@ import {
 } from '@sipaling/shared';
 import { prisma } from '../db';
 import { computeAskerStats, resolveSuit } from '../games/gameAnjing';
-import { getRoomState } from '../services/roomService';
+import { buildPlayerAvatarUrl, getRoomState } from '../services/roomService';
 
 export function buildAnjingState(
   players: PlayerPublic[],
@@ -276,6 +276,7 @@ export class AnjingEngine {
         sortOrder: p.sortOrder,
         isClaimed: p.isClaimed,
         isConnected: p.isConnected,
+        avatarUrl: buildPlayerAvatarUrl(room.code, p.id, Boolean(p.avatarData), p.avatarUpdatedAt),
       }));
       if (players.length < 2) {
         throw new Error('Minimal 2 peserta diperlukan untuk Game Anjing');

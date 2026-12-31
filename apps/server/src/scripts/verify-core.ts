@@ -119,13 +119,28 @@ async function main() {
 
     // Unauthorized player trying host:end_voting rejected
     const [p1, p2, p3, p4] = created.state.players;
-    const p1Join = await emitAck<{ playerToken: string; playerId: string }>(
+    const sampleAvatarDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const p1Join = await emitAck<{ playerToken: string; playerId: string; state: RoomStateDTO }>(
       p1Socket,
       SOCKET_EVENTS.ROOM_JOIN,
-      { role: 'player', roomCode: createdRoomCode, playerId: p1.id }
+      { role: 'player', roomCode: createdRoomCode, playerId: p1.id, avatarDataUrl: sampleAvatarDataUrl }
     );
     assert.equal(p1Join.ok, true);
     const p1Token = p1Join.data!.playerToken;
+    const p1Public = p1Join.data!.state.players.find((p) => p.id === p1.id)!;
+    assert(
+      typeof p1Public.avatarUrl === 'string' &&
+        /^\/api\/rooms\/.+\/players\/.+\/avatar\?v=\d+$/.test(p1Public.avatarUrl),
+      `Expected valid avatarUrl for p1, got ${String(p1Public.avatarUrl)}`
+    );
+    assert.equal('avatarData' in (p1Public as unknown as Record<string, unknown>), false);
+    const avatarRes = await fetch(`${baseUrl}${p1Public.avatarUrl}`);
+    assert.equal(avatarRes.status, 200);
+    assert((avatarRes.headers.get('content-type') ?? '').includes('image/png'));
+    assert.equal(avatarRes.headers.get('cross-origin-resource-policy'), 'cross-origin');
+    const avatarBytes = new Uint8Array(await avatarRes.arrayBuffer());
+    assert(avatarBytes.byteLength > 0, 'Expected non-empty avatar bytes');
 
     // Duplicate claim of p1 rejected
     const dupJoin = await emitAck(dupSocket, SOCKET_EVENTS.ROOM_JOIN, {
@@ -242,6 +257,9 @@ async function main() {
     assert.equal(r1Result.isTie, true, 'Expected tied result');
     assert.equal(r1Result.winnerVoteCount, 2);
     assert.equal(r1Result.winners.length, 2);
+    const p1RankEntry = r1Result.rankings.find((entry) => entry.playerId === p1.id);
+    assert(p1RankEntry, 'Expected p1 in rankings');
+    assert.equal(p1RankEntry.avatarUrl, p1Public.avatarUrl, 'Expected avatarUrl preserved in rankings');
 
     // 5. Round 2: manual host:end_voting + result:reveal with clear single winner (p3)
     revealedResult1 = undefined;

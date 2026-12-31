@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -15,6 +16,97 @@ const OUT_DIR = path.resolve('c:/Users/Lenovo/Desktop/NewYearGames/.agents/outpu
 
 const prisma = new PrismaClient();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function makeArcadeAvatarPngBuffer(r, g, b, size = 64) {
+  const raw = Buffer.alloc(size * (1 + size * 3));
+  for (let y = 0; y < size; y++) {
+    const rowStart = y * (1 + size * 3);
+    raw[rowStart] = 0;
+    for (let x = 0; x < size; x++) {
+      const idx = rowStart + 1 + x * 3;
+      const isEye =
+        (x >= 18 && x <= 24 && y >= 20 && y <= 28) ||
+        (x >= 40 && x <= 46 && y >= 20 && y <= 28);
+      const isSmile = y >= 40 && y <= 45 && x >= 19 && x <= 45;
+      const isInner = x >= 12 && x <= 51 && y >= 12 && y <= 51;
+      const isBorder = x < 4 || x >= size - 4 || y < 4 || y >= size - 4;
+      if (isBorder) {
+        raw[idx] = 255;
+        raw[idx + 1] = 230;
+        raw[idx + 2] = 109;
+      } else if (isEye || isSmile) {
+        raw[idx] = 23;
+        raw[idx + 1] = 21;
+        raw[idx + 2] = 43;
+      } else if (isInner) {
+        raw[idx] = Math.min(255, r + 45);
+        raw[idx + 1] = Math.min(255, g + 45);
+        raw[idx + 2] = Math.min(255, b + 45);
+      } else {
+        raw[idx] = r;
+        raw[idx + 1] = g;
+        raw[idx + 2] = b;
+      }
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', idat),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const AVATAR_PALETTE = [
+  [124, 58, 237],
+  [14, 165, 233],
+  [234, 88, 12],
+  [225, 29, 72],
+  [16, 185, 129],
+  [192, 38, 211],
+  [217, 119, 6],
+  [8, 145, 178],
+];
+
+function makeTestAvatarDataUrl(index) {
+  const [r, g, b] = AVATAR_PALETTE[index % AVATAR_PALETTE.length];
+  return `data:image/png;base64,${makeArcadeAvatarPngBuffer(r, g, b).toString('base64')}`;
+}
 
 const AUDIO_HOOK_SCRIPT = () => {
   if (window.__audioHookInstalled) return;
@@ -244,35 +336,44 @@ async function recordSiPalingDemo(browser, createdRooms) {
 
   await sleep(1600);
 
-  // Join 24 bots in waves so join blips & lobby roster light up smoothly
+  // Join 24 bots in waves with crisp arcade avatars so lobby & leaderboard shine
   for (let i = 0; i < 24; i += 4) {
     await Promise.all(
-      [0, 1, 2, 3].map((k) =>
-        emitAck(botSockets[i + k], 'room:join', {
+      [0, 1, 2, 3].map((k) => {
+        const idx = i + k;
+        return emitAck(botSockets[idx], 'room:join', {
           role: 'player',
           roomCode: code,
-          playerId: players[i + k].id,
-        })
-      )
+          playerId: players[idx].id,
+          avatarDataUrl: makeTestAvatarDataUrl(idx),
+        });
+      })
     );
     await sleep(320);
   }
   await sleep(1200);
 
-  // Start Game -> Round 1 (6s timer, 12-12 tie!)
+  // Start Game -> Round 1 (6s timer, tied 8-8 + full 6-player leaderboard!)
   await emitAck(hostSock, 'game:start');
   await sleep(900);
   const r1 = await emitAck(hostSock, 'game:round_start', { durationSeconds: 6 });
   const r1Id = r1.data.activeRound.id;
 
-  // Staggered 24 votes over ~2.8s
+  const r1Targets = [
+    ...Array(8).fill(players[11].id),
+    ...Array(8).fill(players[1].id),
+    ...Array(4).fill(players[3].id),
+    ...Array(2).fill(players[0].id),
+    players[18].id,
+    players[6].id,
+  ];
   for (let i = 0; i < 24; i += 6) {
     await Promise.all(
       [0, 1, 2, 3, 4, 5].map((k) => {
         const idx = i + k;
         return emitAck(botSockets[idx], 'vote:submit', {
           roundId: r1Id,
-          targetPlayerId: idx < 12 ? players[11].id : players[1].id,
+          targetPlayerId: r1Targets[idx],
         });
       })
     );
@@ -282,15 +383,23 @@ async function recordSiPalingDemo(browser, createdRooms) {
   // Wait for final countdown ticks -> VOTING DITUTUP -> auto-reveal + confetti + fanfare
   await sleep(6500);
 
-  // Round 2 (6s timer, clear single winner 18/24)
+  // Round 2 (6s timer, clear Top-3 Podium: 10-6-4-2-1-1!)
   const r2 = await emitAck(hostSock, 'game:round_start', { durationSeconds: 6 });
   const r2Id = r2.data.activeRound.id;
   await sleep(1200);
+  const r2Targets = [
+    ...Array(10).fill(players[11].id),
+    ...Array(6).fill(players[18].id),
+    ...Array(4).fill(players[3].id),
+    ...Array(2).fill(players[1].id),
+    players[0].id,
+    players[6].id,
+  ];
   await Promise.all(
     botSockets.map((s, idx) =>
       emitAck(s, 'vote:submit', {
         roundId: r2Id,
-        targetPlayerId: idx < 18 ? players[11].id : players[18].id,
+        targetPlayerId: r2Targets[idx],
       })
     )
   );
@@ -334,6 +443,7 @@ async function recordGameAnjingDemo(browser, createdRooms) {
       role: 'player',
       roomCode: code,
       playerId: players[i].id,
+      avatarDataUrl: makeTestAvatarDataUrl(i),
     });
   }
 
@@ -484,8 +594,12 @@ async function recordMobileHpDemo(browser, createdRooms) {
       role: 'player',
       roomCode: code,
       playerId: botList[i].id,
+      avatarDataUrl: makeTestAvatarDataUrl(i + 2),
     });
   }
+
+  const tmpAvatarPath = path.join(OUT_DIR, 'tmp-avatar.png');
+  fs.writeFileSync(tmpAvatarPath, makeArcadeAvatarPngBuffer(225, 29, 72, 180));
 
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -504,7 +618,9 @@ async function recordMobileHpDemo(browser, createdRooms) {
   await page.evaluate(() => window.__startAudioRec());
   await sleep(1000);
 
-  // Tap Hakim on 3-column mobile grid + tap sticky Gabung button
+  // Upload profile picture on /join, tap Hakim on 3-column mobile grid + tap sticky Gabung button
+  await page.locator('input[type="file"]').setInputFiles(tmpAvatarPath);
+  await sleep(700);
   await page.getByRole('button', { name: pHakim.name, exact: true }).click();
   await sleep(600);
   await page.getByRole('button', { name: /GABUNG SEBAGAI/i }).click();
@@ -526,10 +642,20 @@ async function recordMobileHpDemo(browser, createdRooms) {
   await sleep(500);
   await page.getByRole('button', { name: /KIRIM VOTE/i }).click();
 
-  // Bots vote too
+  // Bots vote across 4 players so Hakim sees the mobile Top-3 Podium + Leaderboard!
+  const mobileTargets = [
+    pHakim.id,
+    pHakim.id,
+    pHakim.id,
+    pHakim.id,
+    pChika.id,
+    pChika.id,
+    pAghni.id,
+    botList[1].id,
+  ];
   await Promise.all(
-    botSockets.map((s) =>
-      emitAck(s, 'vote:submit', { roundId: r1Id, targetPlayerId: pHakim.id })
+    botSockets.map((s, idx) =>
+      emitAck(s, 'vote:submit', { roundId: r1Id, targetPlayerId: mobileTargets[idx] })
     )
   );
 
@@ -609,6 +735,7 @@ async function recordMobileHpDemo(browser, createdRooms) {
 
   const outMp4 = path.join(OUT_DIR, 'demo-mobile-hp.mp4');
   muxMp4(videoPath, audioBase64, offsetSec, outMp4);
+  if (fs.existsSync(tmpAvatarPath)) fs.unlinkSync(tmpAvatarPath);
   console.log('[Demo 3] Saved:', outMp4, verifyAudioLevel(outMp4));
 }
 
@@ -621,13 +748,16 @@ async function main() {
   });
 
   const createdRooms = [];
+  const only = process.argv[2] || '';
   try {
-    await recordSiPalingDemo(browser, createdRooms);
-    await recordGameAnjingDemo(browser, createdRooms);
-    await recordMobileHpDemo(browser, createdRooms);
+    if (!only || only === '1') await recordSiPalingDemo(browser, createdRooms);
+    if (!only || only === '2') await recordGameAnjingDemo(browser, createdRooms);
+    if (!only || only === '3') await recordMobileHpDemo(browser, createdRooms);
     console.log('[record-demos] ALL 3 DEMOS RECORDED SUCCESSFULLY!');
   } finally {
     await browser.close();
+    const strayAvatar = path.join(OUT_DIR, 'tmp-avatar.png');
+    if (fs.existsSync(strayAvatar)) fs.unlinkSync(strayAvatar);
     if (createdRooms.length > 0) {
       await prisma.room.deleteMany({ where: { code: { in: createdRooms } } });
     }

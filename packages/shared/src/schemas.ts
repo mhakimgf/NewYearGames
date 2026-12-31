@@ -16,12 +16,21 @@ export const RoomCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{4,10}$/, 'Kode room tidak valid');
 
+export const AvatarDataUrlSchema = z
+  .string()
+  .max(120_000, 'Ukuran foto profil terlalu besar')
+  .regex(
+    /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/,
+    'Format foto profil harus JPG, PNG, atau WebP'
+  );
+
 export const JoinRoomSchema = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('player'),
     roomCode: RoomCodeSchema,
     playerId: z.string().min(1).optional(),
     playerToken: z.string().min(1).optional(),
+    avatarDataUrl: AvatarDataUrlSchema.nullable().optional(),
   }),
   z.object({
     role: z.literal('host'),

@@ -1,13 +1,16 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, LogIn, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Camera, LogIn, RefreshCw, Trash2 } from 'lucide-react';
 import { SOCKET_EVENTS, type PlayerPublic, type RoomStateDTO } from '@sipaling/shared';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { ParticipantGrid } from '@/components/ParticipantGrid';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { getRoomStateApi } from '@/lib/api';
+import { compressAvatarFile } from '@/lib/image';
+import { playTap } from '@/lib/sfx';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import { getLastRoomCode, loadPlayerSession, savePlayerSession } from '@/lib/storage';
 
@@ -25,6 +28,28 @@ function JoinPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const [savedSessionName, setSavedSessionName] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleAvatarSelected = async (file: File | null) => {
+    if (!file) return;
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      setAvatarPreview(dataUrl);
+      playTap();
+    } catch (err) {
+      setAvatarError(err instanceof Error ? err.message : 'Gagal memproses foto');
+    } finally {
+      setAvatarBusy(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const fetchRoom = useCallback(async (codeToLoad: string) => {
     const clean = codeToLoad.trim().toUpperCase();
@@ -108,6 +133,7 @@ function JoinPageContent() {
         roomCode: activeCode,
         playerId: playerIdOverride ?? selectedPlayer?.id,
         playerToken: reconnectToken,
+        avatarDataUrl: avatarPreview ?? undefined,
       });
 
       if (!res.ok || !res.data) {
@@ -226,6 +252,55 @@ function JoinPageContent() {
               </div>
               <div className="text-xs font-semibold text-arcade-blue">
                 {roomState.claimedCount} / {roomState.totalPlayers} nama terisi
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-arcade-purple/40 bg-arcade-bg/80 p-3 sm:gap-4 sm:p-4">
+              <PlayerAvatar
+                name={selectedPlayer?.name ?? savedSessionName ?? 'Kamu'}
+                avatarUrl={avatarPreview ?? selectedPlayer?.avatarUrl ?? null}
+                size="lg"
+                className="border-arcade-blue/70"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-arcade-yellow">
+                  Foto Profil (Opsional)
+                </div>
+                <p className="mt-0.5 text-[11px] text-white/65 sm:text-xs">
+                  Opsional - otomatis dipotong kotak dan tampil di lobby &amp; leaderboard.
+                </p>
+                {avatarError && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-300">{avatarError}</p>
+                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleAvatarSelected(e.target.files?.[0] ?? null)}
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    disabled={avatarBusy || joining}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="pixel-btn inline-flex items-center gap-1.5 rounded-xl border border-arcade-blue/70 bg-arcade-blue/20 px-3 py-1.5 text-xs font-bold text-arcade-blue hover:bg-arcade-blue hover:text-arcade-bg disabled:opacity-50"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    {avatarBusy ? 'Memproses...' : 'Pilih Foto / Kamera'}
+                  </button>
+                  {avatarPreview && (
+                    <button
+                      type="button"
+                      disabled={joining}
+                      onClick={() => setAvatarPreview(null)}
+                      className="pixel-btn inline-flex items-center gap-1 rounded-xl border border-rose-400/50 bg-rose-500/15 px-2.5 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/30"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

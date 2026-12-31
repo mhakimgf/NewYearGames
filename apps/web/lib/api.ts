@@ -20,6 +20,18 @@ export function getApiBaseUrl(): string {
   return 'http://localhost:4000';
 }
 
+export function resolveAvatarUrl(avatarUrl?: string | null): string | null {
+  if (!avatarUrl) return null;
+  if (
+    avatarUrl.startsWith('http://') ||
+    avatarUrl.startsWith('https://') ||
+    avatarUrl.startsWith('data:')
+  ) {
+    return avatarUrl;
+  }
+  return `${getApiBaseUrl()}${avatarUrl}`;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
   const res = await fetch(url, {

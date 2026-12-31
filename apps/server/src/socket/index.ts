@@ -155,6 +155,12 @@ export function registerSocketHandlers(io: Server): void {
         }
 
         let issuedToken: string | undefined;
+        const avatarUpdate =
+          typeof payload.avatarDataUrl === 'string'
+            ? { avatarData: payload.avatarDataUrl, avatarUpdatedAt: new Date() }
+            : payload.avatarDataUrl === null
+            ? { avatarData: null, avatarUpdatedAt: null }
+            : {};
 
         if (targetPlayer.isClaimed) {
           const validExisting =
@@ -168,7 +174,7 @@ export function registerSocketHandlers(io: Server): void {
           }
           await prisma.player.update({
             where: { id: targetPlayer.id },
-            data: { isConnected: true, lastSeenAt: new Date() },
+            data: { isConnected: true, lastSeenAt: new Date(), ...avatarUpdate },
           });
         } else {
           issuedToken = generateToken();
@@ -179,6 +185,7 @@ export function registerSocketHandlers(io: Server): void {
               isConnected: true,
               sessionTokenHash: hashToken(issuedToken),
               lastSeenAt: new Date(),
+              ...avatarUpdate,
             },
           });
         }

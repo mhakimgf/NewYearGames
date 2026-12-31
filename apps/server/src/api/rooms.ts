@@ -6,6 +6,7 @@ import {
   addLobbyPlayer,
   createRoom,
   findPlayerByToken,
+  getPlayerAvatar,
   getRoomState,
   releasePlayerClaim,
   removeLobbyPlayer,
@@ -118,5 +119,23 @@ roomsRouter.post('/:code/players/:playerId/release', requireHostAuth, async (req
     res.json({ ok: true, state });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal mereset sesi peserta' });
+  }
+});
+
+roomsRouter.get('/:code/players/:playerId/avatar', async (req, res) => {
+  try {
+    const code = String(req.params.code ?? '').trim().toUpperCase();
+    const playerId = String(req.params.playerId ?? '');
+    const avatar = await getPlayerAvatar(code, playerId);
+    if (!avatar) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', avatar.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.send(avatar.buffer);
+  } catch {
+    res.status(404).end();
   }
 });

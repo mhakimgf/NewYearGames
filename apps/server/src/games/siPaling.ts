@@ -22,6 +22,7 @@ export function buildRoundResult(params: {
       playerId: p.id,
       name: p.name,
       votes: counts.get(p.id) ?? 0,
+      avatarUrl: p.avatarUrl,
     }))
     .filter((entry) => entry.votes > 0)
     .sort((a, b) => {

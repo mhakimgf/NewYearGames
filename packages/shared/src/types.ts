@@ -73,6 +73,7 @@ export interface PlayerPublic {
   sortOrder: number;
   isClaimed: boolean;
   isConnected: boolean;
+  avatarUrl: string | null;
 }
 
 export interface QuestionDTO {
@@ -94,6 +95,7 @@ export interface RoundRankingEntry {
   playerId: string;
   name: string;
   votes: number;
+  avatarUrl: string | null;
 }
 
 export interface RoundResultDTO {

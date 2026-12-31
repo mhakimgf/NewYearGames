@@ -12,7 +12,7 @@ import { env } from '../env';
 import { buildRoundResult } from '../games/siPaling';
 import { computeFinalAwards, type SessionRoundRecord } from '../scoring/awardsEngine';
 import { pickRandomUnusedQuestion } from '../services/questionService';
-import { getRoomState } from '../services/roomService';
+import { buildPlayerAvatarUrl, getRoomState } from '../services/roomService';
 import { TimerManager } from './timerManager';
 
 export class GameEngine {
@@ -311,6 +311,7 @@ export class GameEngine {
         sortOrder: p.sortOrder,
         isClaimed: p.isClaimed,
         isConnected: p.isConnected,
+        avatarUrl: buildPlayerAvatarUrl(code, p.id, Boolean(p.avatarData), p.avatarUpdatedAt),
       }));
 
       const result = buildRoundResult({
@@ -407,6 +408,7 @@ export class GameEngine {
         sortOrder: p.sortOrder,
         isClaimed: p.isClaimed,
         isConnected: p.isConnected,
+        avatarUrl: buildPlayerAvatarUrl(code, p.id, Boolean(p.avatarData), p.avatarUpdatedAt),
       }));
 
       const result = buildRoundResult({
@@ -519,6 +521,7 @@ export class GameEngine {
         sortOrder: p.sortOrder,
         isClaimed: p.isClaimed,
         isConnected: p.isConnected,
+        avatarUrl: buildPlayerAvatarUrl(code, p.id, Boolean(p.avatarData), p.avatarUpdatedAt),
       }));
 
       const roundRecords: SessionRoundRecord[] = session.rounds.map((r) => ({

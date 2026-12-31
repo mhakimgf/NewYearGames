@@ -24,6 +24,7 @@ import {
   type SuitChoice,
 } from '@sipaling/shared';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { emitWithAck } from '@/lib/socket';
 import {
   playAskerTurn,
@@ -632,48 +633,64 @@ export function AnjingPlayerView({
             </div>
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-red-500/40 bg-danger-bg/90 p-3">
-              <div className="min-w-0 text-left">
-                <div className="truncate text-xs font-extrabold text-red-300">
-                  {round.challengerName}
-                </div>
-                <div className="mt-1 flex items-center gap-1">
-                  {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
-                    <span
-                      key={idx}
-                      className={`h-2.5 w-2.5 rounded-full border ${
-                        idx < round.challengerSuitWins
-                          ? 'border-red-300 bg-red-500'
-                          : 'border-red-500/40 bg-danger-surface'
-                      }`}
-                    />
-                  ))}
-                  <span className="ml-1 font-arcade text-xs text-white">
-                    {round.challengerSuitWins}
-                  </span>
+              <div className="flex min-w-0 items-center gap-2 text-left">
+                <PlayerAvatar
+                  name={round.challengerName ?? 'P'}
+                  avatarUrl={state.players.find((p) => p.id === round.challengerPlayerId)?.avatarUrl}
+                  size="sm"
+                  className="border-red-400"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold text-red-300">
+                    {round.challengerName}
+                  </div>
+                  <div className="mt-1 flex items-center gap-1">
+                    {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-2.5 w-2.5 rounded-full border ${
+                          idx < round.challengerSuitWins
+                            ? 'border-red-300 bg-red-500'
+                            : 'border-red-500/40 bg-danger-surface'
+                        }`}
+                      />
+                    ))}
+                    <span className="ml-1 font-arcade text-xs text-white">
+                      {round.challengerSuitWins}
+                    </span>
+                  </div>
                 </div>
               </div>
               <div className="animate-heartbeat font-arcade text-sm text-red-400">
                 {round.challengerSuitWins} - {round.answererSuitWins}
               </div>
-              <div className="min-w-0 text-right">
-                <div className="truncate text-xs font-extrabold text-orange-300">
-                  {round.answererName}
+              <div className="flex min-w-0 items-center justify-end gap-2 text-right">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold text-orange-300">
+                    {round.answererName}
+                  </div>
+                  <div className="mt-1 flex items-center justify-end gap-1">
+                    <span className="mr-1 font-arcade text-xs text-white">
+                      {round.answererSuitWins}
+                    </span>
+                    {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-2.5 w-2.5 rounded-full border ${
+                          idx < round.answererSuitWins
+                            ? 'border-emerald-300 bg-emerald-400'
+                            : 'border-orange-400/40 bg-danger-surface'
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-1 flex items-center justify-end gap-1">
-                  <span className="mr-1 font-arcade text-xs text-white">
-                    {round.answererSuitWins}
-                  </span>
-                  {Array.from({ length: round.suitTargetWins }).map((_, idx) => (
-                    <span
-                      key={idx}
-                      className={`h-2.5 w-2.5 rounded-full border ${
-                        idx < round.answererSuitWins
-                          ? 'border-emerald-300 bg-emerald-400'
-                          : 'border-orange-400/40 bg-danger-surface'
-                      }`}
-                    />
-                  ))}
-                </div>
+                <PlayerAvatar
+                  name={round.answererName ?? 'P'}
+                  avatarUrl={state.players.find((p) => p.id === round.answererPlayerId)?.avatarUrl}
+                  size="sm"
+                  className="border-orange-400"
+                />
               </div>
             </div>
 

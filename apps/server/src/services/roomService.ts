@@ -18,6 +18,17 @@ import { computeSessionStats } from '../scoring/awardsEngine';
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+export function buildPlayerAvatarUrl(
+  roomCode: string,
+  playerId: string,
+  hasAvatar: boolean,
+  avatarUpdatedAt?: Date | null
+): string | null {
+  if (!hasAvatar) return null;
+  const v = avatarUpdatedAt ? avatarUpdatedAt.getTime() : 1;
+  return `/api/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(playerId)}/avatar?v=${v}`;
+}
+
 function createRandomCode(length = 6): string {
   const bytes = crypto.randomBytes(length);
   let code = '';
@@ -153,6 +164,7 @@ export async function getRoomState(roomCode: string, viewerPlayerId?: string): P
       sortOrder: p.sortOrder,
       isClaimed: p.isClaimed,
       isConnected: p.isConnected,
+      avatarUrl: buildPlayerAvatarUrl(room.code, p.id, Boolean(p.avatarData), p.avatarUpdatedAt),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
 
@@ -287,6 +299,7 @@ export async function addLobbyPlayer(roomCode: string, name: string): Promise<Pl
     sortOrder: created.sortOrder,
     isClaimed: created.isClaimed,
     isConnected: created.isConnected,
+    avatarUrl: null,
   };
 }
 
@@ -322,6 +335,12 @@ export async function renameLobbyPlayer(roomCode: string, playerId: string, name
     sortOrder: updated.sortOrder,
     isClaimed: updated.isClaimed,
     isConnected: updated.isConnected,
+    avatarUrl: buildPlayerAvatarUrl(
+      room.code,
+      updated.id,
+      Boolean(updated.avatarData),
+      updated.avatarUpdatedAt
+    ),
   };
 }
 
@@ -355,6 +374,34 @@ export async function releasePlayerClaim(roomCode: string, playerId: string): Pr
       isClaimed: false,
       isConnected: false,
       sessionTokenHash: null,
+      avatarData: null,
+      avatarUpdatedAt: null,
     },
   });
+}
+
+export async function getPlayerAvatar(
+  roomCode: string,
+  playerId: string
+): Promise<{ mimeType: string; buffer: Buffer } | null> {
+  const player = await prisma.player.findFirst({
+    where: {
+      id: playerId,
+      room: { code: roomCode.trim().toUpperCase() },
+    },
+    select: {
+      avatarData: true,
+      avatarUpdatedAt: true,
+    },
+  });
+  if (!player?.avatarData) return null;
+
+  const match = player.avatarData.match(
+    /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+  );
+  if (!match) return null;
+
+  const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+  const buffer = Buffer.from(match[2], 'base64');
+  return { mimeType, buffer };
 }

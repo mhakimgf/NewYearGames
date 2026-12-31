@@ -17,6 +17,7 @@ async function bootstrap() {
   app.use(
     helmet({
       contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
 
@@ -38,6 +39,7 @@ async function bootstrap() {
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: 'Terlalu banyak permintaan, coba beberapa detik lagi.' },
+      skip: (req) => req.method === 'GET' && req.path.endsWith('/avatar'),
     })
   );
 

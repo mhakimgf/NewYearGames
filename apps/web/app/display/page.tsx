@@ -15,8 +15,10 @@ import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { SoundToggle } from '@/components/SoundToggle';
+import { VotingLeaderboard } from '@/components/VotingLeaderboard';
 import { AnjingDisplayView } from '@/components/anjing/AnjingDisplayView';
 import { createArcadeSocket, emitWithAck } from '@/lib/socket';
 import {
@@ -289,7 +291,7 @@ function DisplayPageContent() {
               {state.players.map((p) => (
                 <div
                   key={p.id}
-                  className={`flex items-center justify-between rounded-xl border-2 px-3 py-3 text-base font-bold ${
+                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-base font-bold ${
                     p.isConnected
                       ? 'border-emerald-400 bg-emerald-500/20 text-white'
                       : p.isClaimed
@@ -297,7 +299,10 @@ function DisplayPageContent() {
                       : 'border-white/10 bg-arcade-bg/60 text-white/40'
                   }`}
                 >
-                  <span className="truncate">{p.name}</span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" />
+                    <span className="truncate">{p.name}</span>
+                  </div>
                   <span
                     className={`h-3 w-3 shrink-0 rounded-full ${
                       p.isConnected
@@ -315,7 +320,7 @@ function DisplayPageContent() {
       )}
 
       {state?.gameType === 'GAME_ANJING' && state.status !== 'LOBBY' && state.anjing && (
-        <AnjingDisplayView anjing={state.anjing} />
+        <AnjingDisplayView anjing={state.anjing} players={state.players} />
       )}
 
       {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && !activeRound && (
@@ -389,57 +394,7 @@ function DisplayPageContent() {
             )}
 
             {activeRound.status === 'REVEALED' && activeRound.result && (
-              <div className="mt-8 animate-arcade-pop space-y-6">
-                <div className="animate-arcade-glow rounded-3xl border-2 border-arcade-yellow bg-arcade-bg/90 p-6 shadow-neon-yellow">
-                  <div className="text-sm font-bold uppercase tracking-widest text-arcade-blue">
-                    {activeRound.result.isTie
-                      ? 'SERI! PEMENANG BERSAMA'
-                      : 'PEMENANG KATEGORI'}
-                  </div>
-                  <div className="mt-3 font-arcade text-3xl leading-relaxed text-arcade-yellow sm:text-5xl">
-                    {activeRound.result.winners.length > 0
-                      ? activeRound.result.winners.map((w) => w.name).join(' & ')
-                      : 'Belum Ada Vote'}
-                  </div>
-                  <div className="mt-3 text-lg font-bold text-white">
-                    {activeRound.result.winnerVoteCount} suara (Total{' '}
-                    {activeRound.result.totalVotes} vote)
-                  </div>
-                </div>
-
-                {activeRound.result.rankings.length > 0 && (
-                  <div className="mx-auto max-w-2xl space-y-2.5 text-left">
-                    {activeRound.result.rankings.slice(0, 5).map((entry, idx) => {
-                      const pct =
-                        activeRound.result!.totalVotes > 0
-                          ? Math.round((entry.votes / activeRound.result!.totalVotes) * 100)
-                          : 0;
-                      return (
-                        <div
-                          key={entry.playerId}
-                          className="animate-slide-up rounded-xl border border-arcade-purple/30 bg-arcade-bg/80 p-3"
-                          style={{ animationDelay: `${idx * 90}ms` }}
-                        >
-                          <div className="flex items-center justify-between text-base font-bold">
-                            <span>
-                              #{idx + 1} {entry.name}
-                            </span>
-                            <span className="text-arcade-yellow">
-                              {entry.votes} suara ({pct}%)
-                            </span>
-                          </div>
-                          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-arcade-surface">
-                            <div
-                              className="animate-bar-grow h-full bg-gradient-to-r from-arcade-purple to-arcade-blue"
-                              style={{ width: `${pct}%`, animationDelay: `${idx * 90 + 120}ms` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <VotingLeaderboard result={activeRound.result} variant="display" />
             )}
           </div>
         </section>
@@ -458,7 +413,11 @@ function DisplayPageContent() {
           </div>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {state.awards.map((award, idx) => (
+            {state.awards.map((award, idx) => {
+              const awardWinners = award.winnerPlayerIds
+                .map((id) => state.players.find((p) => p.id === id))
+                .filter((p): p is NonNullable<typeof p> => Boolean(p));
+              return (
               <div
                 key={award.code}
                 className="animate-slide-up flex flex-col justify-between rounded-2xl border-2 border-arcade-purple/50 bg-arcade-bg/90 p-4"
@@ -469,13 +428,27 @@ function DisplayPageContent() {
                     <Award className="h-4 w-4 text-arcade-yellow" />
                     {award.title}
                   </div>
-                  <div className="mt-3 text-xl font-extrabold text-arcade-yellow">
+                  {awardWinners.length > 0 && (
+                    <div className="mt-3 flex -space-x-2">
+                      {awardWinners.slice(0, 4).map((winner) => (
+                        <PlayerAvatar
+                          key={winner.id}
+                          name={winner.name}
+                          avatarUrl={winner.avatarUrl}
+                          size="sm"
+                          className="border-arcade-yellow ring-2 ring-arcade-bg"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-2.5 text-xl font-extrabold text-arcade-yellow">
                     {award.winnerNames.length > 0 ? award.winnerNames.join(' & ') : '-'}
                   </div>
                 </div>
                 <p className="mt-3 text-xs text-white/65">{award.description}</p>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
