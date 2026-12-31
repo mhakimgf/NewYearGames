@@ -12,6 +12,7 @@ import {
   type VotingProgressDTO,
 } from '@sipaling/shared';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { ParticipantGrid } from '@/components/ParticipantGrid';
@@ -203,19 +204,20 @@ function GamePageContent() {
       : null;
 
   return (
-    <main className="mx-auto min-h-screen max-w-2xl px-4 pb-24 pt-4">
+    <main className="mx-auto min-h-[100dvh] max-w-2xl px-3 pb-28 pt-3 sm:px-4 sm:pt-4">
       <ConfettiBurst trigger={confettiKey} />
-      <header className="mb-4 flex items-center justify-between gap-2">
-        <div>
+      <header className="mb-3 flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <div className="font-arcade text-xs text-arcade-yellow">
             {state?.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'}
           </div>
-          <div className="text-xs text-white/70">
+          <div className="truncate text-xs text-white/70">
             Room <span className="font-bold text-arcade-blue">{roomCode}</span> |{' '}
             <span className="font-bold text-white">{playerName}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <BgmControl defaultEnabled={false} compact />
           <SoundToggle />
           <ConnectionBadge connected={connected} />
         </div>
@@ -284,10 +286,14 @@ function GamePageContent() {
       )}
 
       {state?.gameType !== 'GAME_ANJING' && state?.status === 'IN_PROGRESS' && activeRound && (
-        <div className="space-y-4">
-          <section className="pixel-card rounded-3xl p-5">
+        <div className="space-y-3 sm:space-y-4">
+          <section
+            className={`pixel-card rounded-2xl p-4 sm:rounded-3xl sm:p-5 ${
+              activeRound.status === 'VOTING' ? 'sticky top-2 z-10 backdrop-blur' : ''
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full border border-arcade-blue/50 bg-arcade-bg px-3 py-1 text-xs font-bold uppercase tracking-wider text-arcade-blue">
+              <span className="rounded-full border border-arcade-blue/50 bg-arcade-bg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-arcade-blue sm:px-3 sm:text-xs">
                 Ronde {activeRound.roundNumber} |{' '}
                 {CATEGORY_LABEL_MAP[activeRound.questionCategory] ?? activeRound.questionCategory}
               </span>
@@ -297,12 +303,12 @@ function GamePageContent() {
               </span>
             </div>
 
-            <h1 className="mt-4 text-xl font-extrabold leading-snug text-white sm:text-2xl">
+            <h1 className="mt-2.5 text-lg font-extrabold leading-snug text-white sm:mt-4 sm:text-2xl">
               {activeRound.questionText}
             </h1>
 
             {activeRound.status === 'VOTING' && (
-              <div className="mt-4">
+              <div className="mt-3 sm:mt-4">
                 <CountdownTimer
                   endsAt={activeRound.endsAt}
                   serverNow={state.serverNow}
@@ -329,13 +335,13 @@ function GamePageContent() {
                 />
               </section>
 
-              <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 p-3 backdrop-blur">
+              <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
                 <div className="mx-auto max-w-2xl">
                   <button
                     type="button"
                     disabled={!selectedTarget || submitting}
                     onClick={() => void handleSubmitVote()}
-                    className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-base font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-45 sm:text-base"
                   >
                     <Send className="h-5 w-5" />
                     {submitting

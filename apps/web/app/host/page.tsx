@@ -28,6 +28,7 @@ import {
   type VotingProgressDTO,
 } from '@sipaling/shared';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { BgmControl } from '@/components/BgmControl';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { QRCodeCard } from '@/components/QRCodeCard';
 import { AnjingHostPanel } from '@/components/anjing/AnjingHostPanel';
@@ -319,6 +320,7 @@ function HostDashboardContent() {
           <span className="rounded-full bg-arcade-bg px-3 py-1 text-xs font-bold text-arcade-blue">
             {state.gameType === 'GAME_ANJING' ? 'GAME ANJING' : 'SI PALING'} | {state.status}
           </span>
+          <BgmControl defaultEnabled={false} />
           <ConnectionBadge connected={connected} />
         </div>
 

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Press_Start_2P, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
@@ -17,7 +17,15 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: 'SI PALING | New Year Arcade 2027',
-  description: 'Game voting seru bareng 24 teman untuk malam tahun baru 2027.',
+  description: 'Game pesta seru bareng 24 teman untuk malam tahun baru 2027.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#17152B',
 };
 
 export default function RootLayout({

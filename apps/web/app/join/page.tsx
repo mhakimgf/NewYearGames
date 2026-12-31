@@ -139,11 +139,11 @@ function JoinPageContent() {
   const savedSession = activeCode ? loadPlayerSession(activeCode) : null;
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:py-10">
-      <div className="mb-4 flex items-center justify-between">
+    <main className="mx-auto min-h-[100dvh] max-w-3xl px-3 pb-28 pt-4 sm:px-4 sm:py-8">
+      <div className="mb-3 flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-arcade-purple hover:text-white"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-arcade-purple hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           Beranda
@@ -151,10 +151,10 @@ function JoinPageContent() {
         {activeCode && <ConnectionBadge connected={connected} />}
       </div>
 
-      <div className="pixel-card space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className="pixel-card space-y-4 rounded-3xl p-4 sm:space-y-6 sm:p-8">
         <div>
-          <h1 className="font-arcade text-xl text-arcade-yellow sm:text-2xl">JOIN GAME</h1>
-          <p className="mt-2 text-sm text-white/75">
+          <h1 className="font-arcade text-lg text-arcade-yellow sm:text-2xl">JOIN GAME</h1>
+          <p className="mt-1 text-xs text-white/75 sm:mt-2 sm:text-sm">
             Masukkan kode room dari layar utama, lalu pilih namamu.
           </p>
         </div>
@@ -168,16 +168,19 @@ function JoinPageContent() {
         >
           <input
             type="text"
+            inputMode="text"
+            autoCapitalize="characters"
+            autoCorrect="off"
             value={roomCodeInput}
             onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-            placeholder="KODE ROOM (CONTOH: AB12CD)"
+            placeholder="KODE ROOM"
             maxLength={10}
-            className="flex-1 rounded-xl border-2 border-arcade-purple/50 bg-arcade-bg px-4 py-3 font-arcade text-sm uppercase tracking-widest text-arcade-yellow placeholder:font-sans placeholder:tracking-normal placeholder:text-white/35 focus:border-arcade-blue focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border-2 border-arcade-purple/50 bg-arcade-bg px-3.5 py-2.5 text-base font-bold uppercase tracking-widest text-arcade-yellow placeholder:font-normal placeholder:tracking-normal placeholder:text-white/35 focus:border-arcade-blue focus:outline-none sm:px-4 sm:py-3"
           />
           <button
             type="submit"
             disabled={loading || !roomCodeInput.trim()}
-            className="pixel-btn inline-flex items-center gap-2 rounded-xl border-2 border-arcade-blue bg-arcade-blue/20 px-4 py-3 text-sm font-bold text-arcade-blue hover:bg-arcade-blue hover:text-arcade-bg disabled:opacity-50"
+            className="pixel-btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-arcade-blue bg-arcade-blue/20 px-4 py-2.5 text-sm font-bold text-arcade-blue hover:bg-arcade-blue hover:text-arcade-bg disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Cek
@@ -185,26 +188,27 @@ function JoinPageContent() {
         </form>
 
         {error && (
-          <div className="rounded-xl border border-rose-400/60 bg-rose-500/15 px-4 py-3 text-sm font-medium text-rose-200">
+          <div className="rounded-xl border border-rose-400/60 bg-rose-500/15 px-3.5 py-2.5 text-sm font-medium text-rose-200">
             {error}
           </div>
         )}
 
         {savedSession && roomState && (
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-2.5 rounded-2xl border border-emerald-400/50 bg-emerald-500/10 p-3.5 sm:flex-row sm:items-center sm:p-4">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                 Sesi Sebelumnya Ditemukan
               </div>
               <div className="mt-0.5 text-sm text-white">
-                Lanjutkan sebagai <span className="font-bold text-arcade-yellow">{savedSessionName}</span>
+                Lanjutkan sebagai{' '}
+                <span className="font-bold text-arcade-yellow">{savedSessionName}</span>
               </div>
             </div>
             <button
               type="button"
               disabled={joining}
               onClick={() => void handleJoin(savedSession.playerToken, savedSession.playerId)}
-              className="pixel-btn rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-extrabold text-arcade-bg hover:bg-emerald-300"
+              className="pixel-btn w-full rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-extrabold text-arcade-bg hover:bg-emerald-300 sm:w-auto"
             >
               Lanjutkan Sesi
             </button>
@@ -212,16 +216,16 @@ function JoinPageContent() {
         )}
 
         {roomState && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-arcade-purple/30 pb-3">
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-arcade-purple/30 pb-2.5">
               <div>
                 <span className="text-xs uppercase tracking-wider text-arcade-purple">Room</span>
-                <span className="ml-2 font-arcade text-base text-arcade-yellow">
+                <span className="ml-2 font-arcade text-sm text-arcade-yellow sm:text-base">
                   {roomState.code}
                 </span>
               </div>
               <div className="text-xs font-semibold text-arcade-blue">
-                {roomState.claimedCount} / {roomState.totalPlayers} nama sudah terisi
+                {roomState.claimedCount} / {roomState.totalPlayers} nama terisi
               </div>
             </div>
 
@@ -232,12 +236,18 @@ function JoinPageContent() {
               mode="join"
               disabled={joining}
             />
+          </div>
+        )}
+      </div>
 
+      {roomState && (
+        <div className="pb-safe fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 px-3 pt-2.5 backdrop-blur">
+          <div className="mx-auto max-w-3xl">
             <button
               type="button"
               disabled={!selectedPlayer || joining}
               onClick={() => void handleJoin()}
-              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-4 text-base font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-sm font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40 sm:text-base"
             >
               <LogIn className="h-5 w-5" />
               {joining
@@ -247,8 +257,8 @@ function JoinPageContent() {
                 : 'PILIH NAMAMU DI ATAS'}
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -257,7 +267,7 @@ export default function JoinPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-arcade-purple">
+        <div className="flex min-h-[100dvh] items-center justify-center text-sm text-arcade-purple">
           Memuat halaman join...
         </div>
       }

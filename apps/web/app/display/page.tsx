@@ -11,6 +11,7 @@ import {
   type VotingProgressDTO,
 } from '@sipaling/shared';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { BgmControl } from '@/components/BgmControl';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { QRCodeCard } from '@/components/QRCodeCard';
@@ -179,6 +180,7 @@ function DisplayPageContent() {
             <Users className="h-4 w-4" />
             {state?.connectedCount ?? 0} / {state?.totalPlayers ?? 24}
           </div>
+          <BgmControl defaultEnabled showVolume />
           <SoundToggle />
           <ConnectionBadge connected={connected} />
         </div>

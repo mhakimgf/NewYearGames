@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import type { PlayerPublic } from '@sipaling/shared';
 
 interface ParticipantGridProps {
@@ -33,7 +33,7 @@ export function ParticipantGrid({
   }, [players, search]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-arcade-purple" />
         <input
@@ -41,11 +41,21 @@ export function ParticipantGrid({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama teman..."
-          className="w-full rounded-xl border border-arcade-purple/40 bg-arcade-bg py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-white/40 focus:border-arcade-blue focus:outline-none"
+          className="w-full rounded-xl border border-arcade-purple/40 bg-arcade-bg py-2.5 pl-10 pr-10 text-base text-white placeholder:text-white/40 focus:border-arcade-blue focus:outline-none"
         />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-white/60 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-2.5">
         {filtered.map((player) => {
           const isSelected = selectedId === player.id;
           const isOccupiedInJoin = mode === 'join' && player.isClaimed;
@@ -58,18 +68,25 @@ export function ParticipantGrid({
               type="button"
               disabled={isButtonDisabled}
               onClick={() => onSelect(player)}
-              className={`pixel-btn flex min-h-[56px] flex-col items-center justify-center rounded-xl border-2 px-3 py-2 text-center transition ${
+              className={`pixel-btn relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-center transition ${
                 isSelected
-                  ? 'border-arcade-yellow bg-arcade-yellow/20 text-arcade-yellow shadow-neon-yellow'
+                  ? 'border-arcade-yellow bg-arcade-yellow/25 text-arcade-yellow shadow-neon-yellow'
                   : isOccupiedInJoin
                   ? 'cursor-not-allowed border-white/10 bg-arcade-bg/50 text-white/35'
-                  : 'border-arcade-purple/40 bg-arcade-bg/80 text-white hover:border-arcade-blue hover:bg-arcade-surface'
+                  : 'border-arcade-purple/40 bg-arcade-bg/85 text-white hover:border-arcade-blue hover:bg-arcade-surface'
               }`}
             >
-              <span className="text-base font-bold leading-tight">{player.name}</span>
+              {isSelected && (
+                <span className="absolute right-1 top-1 rounded-full bg-arcade-yellow p-0.5 text-arcade-bg">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </span>
+              )}
+              <span className="w-full truncate text-sm font-bold leading-tight sm:text-base">
+                {player.name}
+              </span>
               {isOccupiedInJoin && (
-                <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-rose-300/80">
-                  Sudah Join
+                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-rose-300/80">
+                  Terisi
                 </span>
               )}
               {isSelfInVote && (

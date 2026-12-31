@@ -6,11 +6,29 @@
   color-scheme: dark;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   background-color: #17152b;
   color: #ffffff;
   font-family: var(--font-sans), system-ui, sans-serif;
-  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 .arcade-grid-bg {
