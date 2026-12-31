@@ -24,7 +24,7 @@ export function BgmControl({
 
   const [enabled, setEnabled] = useState<boolean>(defaultEnabled);
   const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.32);
+  const [volume, setVolume] = useState(0.13);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -69,14 +69,15 @@ export function BgmControl({
 
     if (mode === 'suit') {
       audio.pause();
-      startSuitBgm(volume * 0.9, suitIntensity);
-      updateSuitBgm(volume * 0.9, suitIntensity);
+      const suitLevel = Math.min(0.45, volume * 1.35);
+      startSuitBgm(suitLevel, suitIntensity);
+      updateSuitBgm(suitLevel, suitIntensity);
       setPlaying(true);
       return;
     }
 
     stopSuitBgm();
-    audio.volume = mode === 'ducked' ? Math.max(0.04, volume * 0.25) : volume;
+    audio.volume = mode === 'ducked' ? Math.max(0.02, volume * 0.22) : volume;
 
     let cancelled = false;
     const tryPlay = () => {
@@ -114,7 +115,7 @@ export function BgmControl({
       audio?.pause();
       stopSuitBgm();
     } else if (mode === 'suit') {
-      startSuitBgm(volume * 0.9, suitIntensity);
+      startSuitBgm(Math.min(0.45, volume * 1.35), suitIntensity);
     } else if (audio) {
       audio.play().catch(() => undefined);
     }
@@ -165,9 +166,9 @@ export function BgmControl({
       {showVolume && enabled && (
         <input
           type="range"
-          min={0.05}
-          max={1}
-          step={0.05}
+          min={0.02}
+          max={0.5}
+          step={0.02}
           value={volume}
           onChange={(e) => setVolume(Number(e.target.value))}
           aria-label="Volume Musik Latar"

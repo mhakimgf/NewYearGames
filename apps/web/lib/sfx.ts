@@ -1,8 +1,30 @@
 const MUTE_KEY = 'sipaling_v1_sfx_muted';
 
 let audioCtx: AudioContext | null = null;
+let sfxBus: { ctx: AudioContext; input: GainNode } | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let unlockBound = false;
+
+function getSfxOutputNode(ctx: AudioContext): AudioNode {
+  if (sfxBus && sfxBus.ctx === ctx) {
+    return sfxBus.input;
+  }
+
+  const input = ctx.createGain();
+  input.gain.setValueAtTime(2.6, ctx.currentTime);
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(-10, ctx.currentTime);
+  compressor.knee.setValueAtTime(12, ctx.currentTime);
+  compressor.ratio.setValueAtTime(6, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+  compressor.release.setValueAtTime(0.12, ctx.currentTime);
+
+  input.connect(compressor);
+  compressor.connect(ctx.destination);
+  sfxBus = { ctx, input };
+  return input;
+}
 
 function bindFirstGestureUnlock(): void {
   if (typeof window === 'undefined' || unlockBound) return;
@@ -80,6 +102,7 @@ function playToneOnContext(
     gain?: number;
     delaySec?: number;
     slideToFreq?: number;
+    destination?: AudioNode;
   } = {}
 ): void {
   const startTime = ctx.currentTime + (options.delaySec ?? 0);
@@ -101,7 +124,7 @@ function playToneOnContext(
   gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
 
   osc.connect(gainNode);
-  gainNode.connect(ctx.destination);
+  gainNode.connect(options.destination ?? ctx.destination);
   osc.start(startTime);
   osc.stop(startTime + durationSec + 0.02);
 }
@@ -118,7 +141,10 @@ function playTone(
 ): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  playToneOnContext(ctx, freq, durationSec, options);
+  playToneOnContext(ctx, freq, durationSec, {
+    ...options,
+    destination: getSfxOutputNode(ctx),
+  });
 }
 
 function playNoiseOnContext(
@@ -129,6 +155,7 @@ function playNoiseOnContext(
     gain?: number;
     filterFreq?: number;
     filterType?: BiquadFilterType;
+    destination?: AudioNode;
   } = {}
 ): void {
   const startTime = ctx.currentTime + (options.delaySec ?? 0);
@@ -147,7 +174,7 @@ function playNoiseOnContext(
 
   src.connect(filter);
   filter.connect(gainNode);
-  gainNode.connect(ctx.destination);
+  gainNode.connect(options.destination ?? ctx.destination);
   src.start(startTime);
   src.stop(startTime + durationSec + 0.02);
 }
@@ -163,7 +190,10 @@ function playNoiseBurst(
 ): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  playNoiseOnContext(ctx, durationSec, options);
+  playNoiseOnContext(ctx, durationSec, {
+    ...options,
+    destination: getSfxOutputNode(ctx),
+  });
 }
 
 // ==========================================
@@ -385,7 +415,7 @@ function scheduleSuitStep(): void {
 
   const idx = suitStep % 16;
   suitStep += 1;
-  const vol = Math.max(0.05, Math.min(1, suitBgmVolume));
+  const vol = Math.max(0.04, Math.min(0.45, suitBgmVolume)) * 0.85;
 
   // Kick on beat 0, 4, 8, 12 (and extra syncopated kick on 10 when intensity >= 2)
   if (idx % 4 === 0 || (suitBgmIntensity >= 2 && idx === 10)) {
