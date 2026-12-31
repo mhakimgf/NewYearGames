@@ -1,0 +1,33 @@
+{
+  "name": "si-paling-new-year-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build --workspace=@sipaling/config && npm run build --workspace=@sipaling/shared",
+    "dev:server": "npm run dev --workspace=@sipaling/server",
+    "dev:web": "npm run dev --workspace=@sipaling/web",
+    "build": "npm run build:packages && npm run build --workspace=@sipaling/server && npm run build --workspace=@sipaling/web",
+    "db:generate": "npx prisma generate",
+    "db:migrate": "npx prisma migrate dev",
+    "db:seed": "npx prisma db seed",
+    "typecheck": "npm run build:packages && npm run typecheck --workspace=@sipaling/server && npm run typecheck --workspace=@sipaling/web",
+    "verify:core": "tsx apps/server/src/scripts/verify-core.ts",
+    "verify:24": "tsx apps/server/src/scripts/verify-24players.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

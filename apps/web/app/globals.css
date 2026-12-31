@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #17152b;
+  color: #ffffff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.arcade-grid-bg {
+  background-image:
+    radial-gradient(circle at top center, rgba(167, 139, 250, 0.16), transparent 55%),
+    linear-gradient(to right, rgba(167, 139, 250, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(167, 139, 250, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+.pixel-card {
+  background-color: rgba(48, 43, 77, 0.92);
+  border: 2px solid rgba(167, 139, 250, 0.45);
+  box-shadow: 0 8px 0 rgba(12, 10, 24, 0.65);
+}
+
+.pixel-btn {
+  transition: transform 100ms ease, box-shadow 100ms ease, background-color 150ms ease;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+@keyframes arcadePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes arcadeGlowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(255, 230, 109, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(255, 230, 109, 0.65);
+  }
+}
+
+.animate-arcade-pop {
+  animation: arcadePop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-arcade-glow {
+  animation: arcadeGlowPulse 1.8s ease-in-out infinite;
+}

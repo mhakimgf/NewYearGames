@@ -1,0 +1,401 @@
+'use client';
+
+import { Suspense, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CheckCircle2, Clock, Send, Trophy, Users } from 'lucide-react';
+import { CATEGORY_LABEL_MAP } from '@sipaling/config';
+import {
+  SOCKET_EVENTS,
+  type PlayerPublic,
+  type RoomStateDTO,
+  type VotingProgressDTO,
+} from '@sipaling/shared';
+import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { ConfettiBurst } from '@/components/ConfettiBurst';
+import { CountdownTimer } from '@/components/CountdownTimer';
+import { ParticipantGrid } from '@/components/ParticipantGrid';
+import { SoundToggle } from '@/components/SoundToggle';
+import { createArcadeSocket, emitWithAck } from '@/lib/socket';
+import { playAwardsFanfare, playRevealFanfare, playVoteConfirm, playVotingClosed } from '@/lib/sfx';
+import { getLastRoomCode, loadPlayerSession } from '@/lib/storage';
+
+function GamePageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const roomCode = (searchParams.get('code') ?? getLastRoomCode() ?? '').toUpperCase();
+
+  const socketRef = useRef<ReturnType<typeof createArcadeSocket> | null>(null);
+  const activeRoundIdRef = useRef<string | null>(null);
+  const lastSoundKeyRef = useRef<string>('');
+
+  const [state, setState] = useState<RoomStateDTO | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [playerName, setPlayerName] = useState<string>('');
+  const [playerId, setPlayerId] = useState<string>('');
+  const [selectedTarget, setSelectedTarget] = useState<PlayerPublic | null>(null);
+  const [hasVoted, setHasVoted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!roomCode) {
+      router.replace('/join');
+      return;
+    }
+
+    const session = loadPlayerSession(roomCode);
+    if (!session) {
+      router.replace(`/join?code=${encodeURIComponent(roomCode)}`);
+      return;
+    }
+
+    setPlayerName(session.playerName);
+    setPlayerId(session.playerId);
+
+    const socket = createArcadeSocket();
+    socketRef.current = socket;
+
+    const applyState = (nextState: RoomStateDTO, preserveVoteFlag = true) => {
+      const nextRoundId = nextState.activeRound?.id ?? null;
+      if (nextRoundId !== activeRoundIdRef.current) {
+        activeRoundIdRef.current = nextRoundId;
+        setSelectedTarget(null);
+        setHasVoted(Boolean(nextState.myHasVoted));
+      } else if (!preserveVoteFlag || typeof nextState.myHasVoted === 'boolean') {
+        setHasVoted(Boolean(nextState.myHasVoted));
+      }
+      setState(nextState);
+
+      if (nextState.status === 'LOBBY') {
+        router.replace(`/lobby?code=${encodeURIComponent(roomCode)}`);
+      }
+    };
+
+    const joinAsPlayer = async () => {
+      const res = await emitWithAck<{
+        playerId: string;
+        playerName: string;
+        state: RoomStateDTO;
+      }>(socket, SOCKET_EVENTS.ROOM_JOIN, {
+        role: 'player',
+        roomCode,
+        playerId: session.playerId,
+        playerToken: session.playerToken,
+      });
+
+      if (!res.ok || !res.data) {
+        setError(res.error ?? 'Sesi pemain tidak valid, silakan join ulang.');
+        return;
+      }
+      setError(null);
+      applyState(res.data.state, false);
+    };
+
+    socket.on('connect', () => {
+      setConnected(true);
+      void joinAsPlayer();
+    });
+
+    socket.on('disconnect', () => setConnected(false));
+
+    socket.on(SOCKET_EVENTS.ROOM_STATE, (nextState: RoomStateDTO) => {
+      applyState(nextState, true);
+    });
+
+    socket.on(SOCKET_EVENTS.GAME_ROUND_START, (nextState: RoomStateDTO) => {
+      activeRoundIdRef.current = nextState.activeRound?.id ?? null;
+      setSelectedTarget(null);
+      setHasVoted(false);
+      setError(null);
+      setState(nextState);
+    });
+
+    socket.on(SOCKET_EVENTS.VOTE_PROGRESS, (progress: VotingProgressDTO) => {
+      setState((prev) => {
+        if (!prev?.activeRound || prev.activeRound.id !== progress.roundId) return prev;
+        return {
+          ...prev,
+          connectedCount: progress.connectedCount,
+          activeRound: {
+            ...prev.activeRound,
+            votedCount: progress.votedCount,
+            connectedCount: progress.connectedCount,
+            totalPlayers: progress.totalPlayers,
+          },
+        };
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [roomCode, router]);
+
+  const handleSubmitVote = async () => {
+    const socket = socketRef.current;
+    const round = state?.activeRound;
+    if (!socket || !round || !selectedTarget || hasVoted) return;
+
+    setSubmitting(true);
+    setError(null);
+
+    const res = await emitWithAck<VotingProgressDTO>(socket, SOCKET_EVENTS.VOTE_SUBMIT, {
+      roundId: round.id,
+      targetPlayerId: selectedTarget.id,
+    });
+
+    setSubmitting(false);
+    if (!res.ok) {
+      setError(res.error ?? 'Gagal mengirim vote');
+      return;
+    }
+
+    setHasVoted(true);
+    playVoteConfirm();
+  };
+
+  useEffect(() => {
+    if (!state) return;
+    if (state.status === 'FINISHED') {
+      const key = `finished_${state.completedRoundsCount}`;
+      if (lastSoundKeyRef.current !== key) {
+        lastSoundKeyRef.current = key;
+        playAwardsFanfare();
+      }
+      return;
+    }
+    const r = state.activeRound;
+    if (!r) return;
+    const key = `${r.id}_${r.status}`;
+    if (lastSoundKeyRef.current === key) return;
+    if (r.status === 'CLOSED') {
+      lastSoundKeyRef.current = key;
+      playVotingClosed();
+    } else if (r.status === 'REVEALED') {
+      lastSoundKeyRef.current = key;
+      playRevealFanfare();
+    }
+  }, [state]);
+
+  const activeRound = state?.activeRound ?? null;
+  const confettiKey =
+    state?.status === 'FINISHED'
+      ? `awards_${state.completedRoundsCount}`
+      : activeRound?.status === 'REVEALED'
+      ? `reveal_${activeRound.id}`
+      : null;
+
+  return (
+    <main className="mx-auto min-h-screen max-w-2xl px-4 pb-24 pt-4">
+      <ConfettiBurst trigger={confettiKey} />
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <div className="font-arcade text-xs text-arcade-yellow">SI PALING</div>
+          <div className="text-xs text-white/70">
+            Room <span className="font-bold text-arcade-blue">{roomCode}</span> |{' '}
+            <span className="font-bold text-white">{playerName}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <SoundToggle />
+          <ConnectionBadge connected={connected} />
+        </div>
+      </header>
+
+      {error && (
+        <div className="mb-4 rounded-xl border border-rose-400/60 bg-rose-500/15 p-3 text-sm text-rose-200">
+          {error}{' '}
+          <Link href={`/join?code=${encodeURIComponent(roomCode)}`} className="underline">
+            Join ulang
+          </Link>
+        </div>
+      )}
+
+      {state?.status === 'FINISHED' && (
+        <section className="pixel-card space-y-5 rounded-3xl p-6">
+          <div className="text-center">
+            <Trophy className="mx-auto h-10 w-10 text-arcade-yellow" />
+            <h1 className="mt-2 font-arcade text-lg text-arcade-yellow">
+              SI PALING AWARDS 2027
+            </h1>
+            <p className="mt-1 text-sm text-white/75">
+              Terima kasih sudah bermain malam ini!
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {state.awards.map((award) => (
+              <div
+                key={award.code}
+                className="rounded-2xl border border-arcade-purple/40 bg-arcade-bg/85 p-4"
+              >
+                <div className="text-xs font-bold uppercase tracking-wider text-arcade-blue">
+                  {award.title}
+                </div>
+                <div className="mt-1 text-lg font-extrabold text-arcade-yellow">
+                  {award.winnerNames.length > 0 ? award.winnerNames.join(' & ') : 'Belum ada data'}
+                </div>
+                <div className="mt-0.5 text-xs text-white/65">{award.description}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {state?.status === 'IN_PROGRESS' && !activeRound && (
+        <section className="pixel-card rounded-3xl p-8 text-center">
+          <Clock className="mx-auto h-10 w-10 text-arcade-blue animate-pulse" />
+          <h1 className="mt-3 font-arcade text-base text-arcade-yellow">
+            MENUNGGU PERTANYAAN
+          </h1>
+          <p className="mt-2 text-sm text-white/75">
+            Host sedang memilih pertanyaan untuk ronde berikutnya...
+          </p>
+        </section>
+      )}
+
+      {state?.status === 'IN_PROGRESS' && activeRound && (
+        <div className="space-y-4">
+          <section className="pixel-card rounded-3xl p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full border border-arcade-blue/50 bg-arcade-bg px-3 py-1 text-xs font-bold uppercase tracking-wider text-arcade-blue">
+                Ronde {activeRound.roundNumber} |{' '}
+                {CATEGORY_LABEL_MAP[activeRound.questionCategory] ?? activeRound.questionCategory}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                <Users className="h-3.5 w-3.5 text-arcade-yellow" />
+                {activeRound.votedCount}/{activeRound.totalPlayers} vote
+              </span>
+            </div>
+
+            <h1 className="mt-4 text-xl font-extrabold leading-snug text-white sm:text-2xl">
+              {activeRound.questionText}
+            </h1>
+
+            {activeRound.status === 'VOTING' && (
+              <div className="mt-4">
+                <CountdownTimer
+                  endsAt={activeRound.endsAt}
+                  serverNow={state.serverNow}
+                  durationSeconds={activeRound.durationSeconds}
+                  size="sm"
+                />
+              </div>
+            )}
+          </section>
+
+          {activeRound.status === 'VOTING' && !hasVoted && (
+            <>
+              <section className="pixel-card rounded-3xl p-4">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-arcade-purple">
+                  Pilih 1 Orang (Boleh Pilih Diri Sendiri)
+                </div>
+                <ParticipantGrid
+                  players={state.players}
+                  selectedId={selectedTarget?.id ?? null}
+                  onSelect={setSelectedTarget}
+                  mode="vote"
+                  myPlayerId={playerId}
+                  disabled={submitting}
+                />
+              </section>
+
+              <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-arcade-purple/40 bg-arcade-bg/95 p-3 backdrop-blur">
+                <div className="mx-auto max-w-2xl">
+                  <button
+                    type="button"
+                    disabled={!selectedTarget || submitting}
+                    onClick={() => void handleSubmitVote()}
+                    className="pixel-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-arcade-yellow bg-arcade-yellow py-3.5 text-base font-extrabold text-arcade-bg shadow-neon-yellow hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Send className="h-5 w-5" />
+                    {submitting
+                      ? 'Mengirim Vote...'
+                      : selectedTarget
+                      ? `KIRIM VOTE: ${selectedTarget.name.toUpperCase()}`
+                      : 'PILIH SATU NAMA DULU'}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeRound.status === 'VOTING' && hasVoted && (
+            <section className="pixel-card rounded-3xl border-emerald-400/60 p-6 text-center">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
+              <h2 className="mt-3 font-arcade text-base text-emerald-300">
+                VOTE TERKIRIM!
+              </h2>
+              <p className="mt-2 text-sm text-white/80">
+                Vote kamu bersifat rahasia dan sudah dikunci. Tunggu teman lainnya selesai memilih.
+              </p>
+              <div className="mt-4 inline-block rounded-xl border border-arcade-blue/40 bg-arcade-bg px-4 py-2 text-sm font-bold text-arcade-blue">
+                Progress: {activeRound.votedCount} / {activeRound.totalPlayers} peserta sudah vote
+              </div>
+            </section>
+          )}
+
+          {activeRound.status === 'CLOSED' && (
+            <section className="pixel-card rounded-3xl p-8 text-center">
+              <div className="font-arcade text-base text-arcade-yellow">
+                VOTING DITUTUP!
+              </div>
+              <p className="mt-2 text-sm text-arcade-blue">
+                THE VOTES ARE IN... Lihat layar utama!
+              </p>
+            </section>
+          )}
+
+          {activeRound.status === 'REVEALED' && activeRound.result && (
+            <section className="pixel-card animate-arcade-pop space-y-4 rounded-3xl p-6 text-center">
+              <div className="text-xs font-bold uppercase tracking-widest text-arcade-blue">
+                {activeRound.result.isTie ? 'Seri! Pemenang Bersama' : 'Pemenang Ronde Ini'}
+              </div>
+              <div className="font-arcade text-2xl leading-relaxed text-arcade-yellow">
+                {activeRound.result.winners.length > 0
+                  ? activeRound.result.winners.map((w) => w.name).join(' & ')
+                  : 'Tidak Ada Vote'}
+              </div>
+              <div className="text-sm font-semibold text-white/80">
+                {activeRound.result.winnerVoteCount} suara (dari {activeRound.result.totalVotes} vote masuk)
+              </div>
+
+              {activeRound.result.rankings.length > 0 && (
+                <div className="space-y-2 border-t border-arcade-purple/30 pt-4 text-left">
+                  {activeRound.result.rankings.slice(0, 5).map((entry, idx) => (
+                    <div
+                      key={entry.playerId}
+                      className="flex items-center justify-between rounded-xl bg-arcade-bg/80 px-3 py-2 text-sm"
+                    >
+                      <span className="font-semibold">
+                        #{idx + 1} {entry.name}
+                      </span>
+                      <span className="font-bold text-arcade-yellow">{entry.votes} suara</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-white/60">Menunggu host lanjut ke ronde berikutnya...</p>
+            </section>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default function GamePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-arcade-purple">
+          Memuat layar permainan...
+        </div>
+      }
+    >
+      <GamePageContent />
+    </Suspense>
+  );
+}

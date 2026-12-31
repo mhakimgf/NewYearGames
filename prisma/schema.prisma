@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoomStatus {
+  LOBBY
+  IN_PROGRESS
+  FINISHED
+}
+
+enum SessionStatus {
+  ACTIVE
+  FINISHED
+  RESET
+}
+
+enum RoundStatus {
+  PENDING
+  VOTING
+  CLOSED
+  REVEALED
+  SKIPPED
+}
+
+enum QuestionCategory {
+  RECEH
+  KEBIASAAN
+  PERCINTAAN
+  MASA_DEPAN
+  SOSIAL
+  CHAOS
+  PERSONALITY
+  RANDOM
+}
+
+model Room {
+  id            String     @id @default(cuid())
+  code          String     @unique
+  hostTokenHash String
+  status        RoomStatus @default(LOBBY)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  players   Player[]
+  sessions  GameSession[]
+  questions Question[]
+}
+
+model Player {
+  id               String   @id @default(cuid())
+  roomId           String
+  name             String
+  sortOrder        Int
+  isClaimed        Boolean  @default(false)
+  isConnected      Boolean  @default(false)
+  sessionTokenHash String?
+  lastSeenAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  room          Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  votesCast     Vote[] @relation("VotesCast")
+  votesReceived Vote[] @relation("VotesReceived")
+
+  @@unique([roomId, name])
+  @@index([roomId])
+}
+
+model Question {
+  id        String           @id @default(cuid())
+  roomId    String?
+  text      String
+  category  QuestionCategory
+  isDefault Boolean          @default(false)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  room   Room?         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  rounds VotingRound[]
+
+  @@index([roomId, isActive])
+  @@index([isDefault, isActive])
+}
+
+model GameSession {
+  id                 String        @id @default(cuid())
+  roomId             String
+  status             SessionStatus @default(ACTIVE)
+  currentRoundNumber Int           @default(0)
+  createdAt          DateTime      @default(now())
+  finishedAt         DateTime?
+
+  room   Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  rounds VotingRound[]
+  awards Award[]
+
+  @@index([roomId, status])
+}
+
+model VotingRound {
+  id              String      @id @default(cuid())
+  sessionId       String
+  questionId      String
+  roundNumber     Int
+  status          RoundStatus @default(PENDING)
+  durationSeconds Int         @default(20)
+  startedAt       DateTime?
+  endsAt          DateTime?
+  closedAt        DateTime?
+  revealedAt      DateTime?
+  winnerVoteCount Int         @default(0)
+  totalVotes      Int         @default(0)
+  winnerPlayerIds String[]    @default([])
+  createdAt       DateTime    @default(now())
+
+  session  GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id])
+  votes    Vote[]
+
+  @@unique([sessionId, roundNumber])
+  @@index([sessionId, status])
+}
+
+model Vote {
+  id             String   @id @default(cuid())
+  roundId        String
+  voterPlayerId  String
+  targetPlayerId String
+  createdAt      DateTime @default(now())
+
+  round        VotingRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  voterPlayer  Player      @relation("VotesCast", fields: [voterPlayerId], references: [id], onDelete: Cascade)
+  targetPlayer Player      @relation("VotesReceived", fields: [targetPlayerId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, voterPlayerId])
+  @@index([roundId, targetPlayerId])
+}
+
+model Award {
+  id              String   @id @default(cuid())
+  sessionId       String
+  code            String
+  title           String
+  description     String
+  winnerPlayerIds String[] @default([])
+  winnerNames     String[] @default([])
+  metricValue     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, code])
+}
